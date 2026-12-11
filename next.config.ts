@@ -6,6 +6,9 @@ const config: NextConfig = {
   // fica desligado e quem carrega o prefixo nos links/fetch é o NEXT_PUBLIC_BASE_PATH.
   // (NEXT_BASE_PATH só existe para um deploy sem strip de prefixo; não usar no Coolify.)
   ...(process.env.NEXT_BASE_PATH ? { basePath: process.env.NEXT_BASE_PATH } : {}),
+  // Com o StripPrefix do proxy, os assets precisam ser pedidos sob o subcaminho
+  // (/escala/_next/...) para o proxy encaminhá-los ao container (que os serve em /_next/...).
+  ...(process.env.NEXT_PUBLIC_BASE_PATH ? { assetPrefix: process.env.NEXT_PUBLIC_BASE_PATH } : {}),
   experimental: {
     // Volta/avanço entre telas fica instantâneo por 30s (depois revalida sozinho),
     // em vez de recarregar os dados da página em toda navegação.
