@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import { hashSenha, validarSenha } from "@/server/auth/password";
 import { registrarAuditoria } from "@/server/audit";
+import { normalizarApelido } from "@/server/services/usuario.service";
 
 // Áreas/funções iniciais de uma instalação nova (editáveis depois em Configurações).
 const AREAS_PADRAO: Record<string, string[]> = {
@@ -18,8 +19,9 @@ export async function precisaSetup(): Promise<boolean> {
 // ainda não há nenhuma igreja; o lock de transação evita cadastro duplicado
 // em cliques simultâneos. Depois que existe uma igreja, o endpoint se fecha (409).
 export async function criarPrimeiraIgreja(dados: {
-  igrejaNome: string; nomeAdmin: string; email: string; senha: string;
+  igrejaNome: string; nomeAdmin: string; email: string; senha: string; apelido?: string;
 }) {
+  const apelido = normalizarApelido(dados.apelido);
   const email = dados.email.trim().toLowerCase();
   const erroSenha = validarSenha(dados.senha, { email, nome: dados.nomeAdmin });
   if (erroSenha) throw new HttpError(400, erroSenha);
@@ -35,7 +37,7 @@ export async function criarPrimeiraIgreja(dados: {
     const igreja = await tx.igreja.create({ data: { nome: dados.igrejaNome.trim() } });
     const admin = await tx.usuario.create({
       data: {
-        igrejaId: igreja.id, nome: dados.nomeAdmin.trim(), email, senhaHash,
+        igrejaId: igreja.id, nome: dados.nomeAdmin.trim(), email, apelido, senhaHash,
         papelGlobal: "ADMIN", emailVerificado: true,
       },
     });

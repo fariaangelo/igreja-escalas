@@ -71,7 +71,8 @@ model Usuario {
   igrejaId        String      @map("igreja_id")
   nome            String
   email           String      @unique
-  telefone        String?
+  apelido         String? // login alternativo (único por igreja, minúsculo)
+  telefone        String? // só dígitos; login alternativo (único por igreja quando preenchido)
   senhaHash       String?     @map("senha_hash")
   deveTrocarSenha Boolean     @default(false) @map("deve_trocar_senha") // senha temporária: troca obrigatória no 1º login
   papelGlobal     PapelGlobal @default(MEMBRO) @map("papel_global")
@@ -91,6 +92,8 @@ model Usuario {
   notificacoes       Notificacao[]
   regraPessoas       RegraPessoa[]
   @@index([email])
+  @@unique([igrejaId, apelido])
+  @@unique([igrejaId, telefone])
   @@map("usuarios")
 }
 

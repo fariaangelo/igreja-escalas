@@ -15,7 +15,10 @@ const limitePorIp = criarLimitador(30, JANELA); // 30 falhas por IP
 let hashFalso: Promise<string> | undefined;
 const obterHashFalso = () => (hashFalso ??= hashSenha("senha-falsa-para-tempo-constante"));
 
-type UsuarioSessao = { id: string; nome: string; email: string; papelGlobal: "ADMIN" | "PASTOR" | "MEMBRO"; deveTrocarSenha: boolean };
+type UsuarioSessao = {
+  id: string; nome: string; email: string; apelido: string | null; telefone: string | null;
+  papelGlobal: "ADMIN" | "PASTOR" | "MEMBRO"; deveTrocarSenha: boolean;
+};
 
 export async function emitirSessao(u: { id: string; papelGlobal: string }, familiaId: string = randomUUID()) {
   const refresh = tokenAleatorio();
@@ -31,14 +34,28 @@ export async function emitirSessao(u: { id: string; papelGlobal: string }, famil
   return { access, refresh };
 }
 
-export async function login(emailBruto: string, senha: string, ip: string) {
-  const email = emailBruto.trim().toLowerCase();
-  const chave = `${email}|${ip}`;
+// Login por e-mail, apelido ou telefone (nessa ordem de prioridade).
+async function buscarPorIdentificador(identificador: string) {
+  if (identificador.includes("@"))
+    return prisma.usuario.findUnique({ where: { email: identificador } });
+  const porApelido = await prisma.usuario.findFirst({
+    where: { apelido: identificador }, orderBy: { criadoEm: "asc" },
+  });
+  if (porApelido) return porApelido;
+  const tel = identificador.replace(/\D/g, "");
+  if (tel.length >= 10)
+    return prisma.usuario.findFirst({ where: { telefone: tel }, orderBy: { criadoEm: "asc" } });
+  return null;
+}
+
+export async function login(identificadorBruto: string, senha: string, ip: string) {
+  const identificador = identificadorBruto.trim().toLowerCase().replace(/^@/, "");
+  const chave = `${identificador}|${ip}`;
   if (limitePorConta.bloqueado(chave) || limitePorIp.bloqueado(ip)) {
     throw new HttpError(429, "Muitas tentativas. Tente novamente em alguns minutos.");
   }
 
-  const u = await prisma.usuario.findUnique({ where: { email } });
+  const u = await buscarPorIdentificador(identificador);
   let ok = false;
   if (u?.senhaHash && u.ativo) ok = await verificarSenha(u.senhaHash, senha);
   else await verificarSenha(await obterHashFalso(), senha);
@@ -46,13 +63,16 @@ export async function login(emailBruto: string, senha: string, ip: string) {
   if (!u || !ok) {
     limitePorConta.registrarFalha(chave);
     limitePorIp.registrarFalha(ip);
-    throw new HttpError(401, "E-mail ou senha incorretos.");
+    throw new HttpError(401, "E-mail, apelido/telefone ou senha incorretos.");
   }
 
   limitePorConta.limpar(chave);
   await prisma.usuario.update({ where: { id: u.id }, data: { ultimoLogin: new Date() } });
   const sessao = await emitirSessao(u);
-  const usuario: UsuarioSessao = { id: u.id, nome: u.nome, email: u.email, papelGlobal: u.papelGlobal, deveTrocarSenha: u.deveTrocarSenha };
+  const usuario: UsuarioSessao = {
+    id: u.id, nome: u.nome, email: u.email, apelido: u.apelido, telefone: u.telefone,
+    papelGlobal: u.papelGlobal, deveTrocarSenha: u.deveTrocarSenha,
+  };
   return { usuario, ...sessao };
 }
 
@@ -72,7 +92,7 @@ export async function trocarSenha(ctx: { id: string }, senhaAtual: string, novaS
   await prisma.refreshToken.deleteMany({ where: { usuarioId: u.id } });
   const sessao = await emitirSessao(u);
   await registrarAuditoria({ usuarioId: u.id, entidade: "usuario", entidadeId: u.id, acao: "trocar_senha" });
-  return { usuario: { id: u.id, nome: u.nome, email: u.email, papelGlobal: u.papelGlobal, deveTrocarSenha: false } as UsuarioSessao, ...sessao };
+  return { usuario: { id: u.id, nome: u.nome, email: u.email, apelido: u.apelido, telefone: u.telefone, papelGlobal: u.papelGlobal, deveTrocarSenha: false } as UsuarioSessao, ...sessao };
 }
 
 // Rotação: cada refresh só vale uma vez. Reuso de um token já usado revoga a família inteira.

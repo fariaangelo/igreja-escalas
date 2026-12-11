@@ -6,6 +6,7 @@ const corpo = z.object({
   igrejaNome: z.string().trim().min(2, "Informe o nome da igreja").max(120),
   nomeAdmin: z.string().trim().min(2, "Informe seu nome").max(120),
   email: z.string().trim().toLowerCase().email("Informe um e-mail válido").max(200),
+  apelido: z.string().trim().max(40).optional(),
   senha: z.string().min(1).max(128),
 });
 

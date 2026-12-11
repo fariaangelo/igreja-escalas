@@ -5,6 +5,7 @@ import { registrarAuditoria } from "@/server/audit";
 import { enviarEmail } from "@/server/mail/mailer";
 import { exigir, podeAdministrar, type Contexto, type PapelGlobal } from "@/server/auth/permissoes";
 import { hashSenha, validarSenha } from "@/server/auth/password";
+import { normalizarApelido } from "@/server/services/usuario.service";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
 
 export async function criarConvite(ctx: Contexto, emailBruto: string, papelGlobal: Exclude<PapelGlobal, "MEMBRO"> | "MEMBRO") {
@@ -46,10 +47,13 @@ export async function consultarConvite(token: string) {
   return { email: c.email, expiraEm: c.expiraEm };
 }
 
-export async function aceitarConvite(token: string, d: { nome: string; telefone?: string; senha: string }) {
+export async function aceitarConvite(token: string, d: { nome: string; apelido?: string; telefone?: string; senha: string }) {
   const c = await buscarConviteValido(token);
   const erroSenha = validarSenha(d.senha, { email: c.email, nome: d.nome });
   if (erroSenha) throw new HttpError(400, erroSenha);
+  const apelido = normalizarApelido(d.apelido);
+  if (apelido && await prisma.usuario.findFirst({ where: { igrejaId: c.igrejaId, apelido }, select: { id: true } }))
+    throw new HttpError(409, "Este apelido já está em uso. Escolha outro.");
   const senhaHash = await hashSenha(d.senha);
 
   const usuario = await prisma.$transaction(async (tx) => {
@@ -61,7 +65,8 @@ export async function aceitarConvite(token: string, d: { nome: string; telefone?
         igrejaId: c.igrejaId,
         nome: d.nome,
         email: c.email,
-        telefone: d.telefone?.replace(/[^\d+]/g, "") || null,
+        apelido,
+        telefone: d.telefone?.replace(/\D/g, "") || null,
         senhaHash,
         papelGlobal: c.papelGlobal,
         emailVerificado: true, // o convite chegou ao e-mail dele

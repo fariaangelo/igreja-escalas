@@ -15,7 +15,7 @@ export default function Login() {
 
   async function entrar() {
     setErro("");
-    const r = await postJson("/api/auth/login", { email, senha });
+    const r = await postJson("/api/auth/login", { identificador: email.trim(), senha });
     if (r.ok) {
       const j = await r.json().catch(() => ({}));
       window.location.href = comBase(j.usuario?.deveTrocarSenha ? "/trocar-senha" : "/");
@@ -24,7 +24,7 @@ export default function Login() {
 
   async function esqueci() {
     setErro("");
-    if (!email) return setErro("Digite seu e-mail primeiro.");
+    if (!email.includes("@")) return setErro("Para redefinir a senha, digite seu e-mail no campo acima.");
     const r = await postJson("/api/auth/esqueci-senha", { email });
     setMsg(r.ok ? (await r.json()).mensagem : "Não foi possível enviar.");
   }
@@ -33,8 +33,8 @@ export default function Login() {
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
       <h1 className="text-2xl font-bold">Entrar</h1>
       <div>
-        <label className={rotulo} htmlFor="login-email">E-mail</label>
-        <input id="login-email" className={campo} type="email" autoComplete="email" placeholder="voce@exemplo.com"
+        <label className={rotulo} htmlFor="login-email">E-mail, apelido ou telefone</label>
+        <input id="login-email" className={campo} type="text" autoComplete="username" placeholder="voce@exemplo.com, @apelido ou (11) 99999-0000"
           value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <div>

@@ -43,6 +43,8 @@ export async function carregarContexto(usuarioId: string): Promise<Contexto> {
     igrejaId: u.igrejaId,
     nome: u.nome,
     email: u.email,
+    apelido: u.apelido,
+    telefone: u.telefone,
     papelGlobal: u.papelGlobal,
     deveTrocarSenha: u.deveTrocarSenha,
     grupos: Object.fromEntries(u.gruposMembro.map((g) => [g.grupoId, g.papel])),

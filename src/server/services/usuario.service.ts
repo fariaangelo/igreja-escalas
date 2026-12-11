@@ -8,14 +8,17 @@ import { gerarSenhaTemporaria, hashSenha, validarSenha } from "@/server/auth/pas
 const nome = z.string().trim().min(2, "Informe o nome").max(120);
 const email = z.string().trim().toLowerCase().email("Informe um e-mail válido").max(200);
 const telefone = z.string().trim().max(30).optional();
+const apelidoInput = z.string().trim().max(40).nullable().optional();
 const papel = z.enum(["ADMIN", "PASTOR", "MEMBRO"]);
 
 export const criarUsuarioSchema = z.object({
-  nome, email, telefone, papelGlobal: papel.default("MEMBRO"),
+  nome, email, telefone, apelido: apelidoInput, papelGlobal: papel.default("MEMBRO"),
   senha: z.string().min(1).max(128),
 });
 export const atualizarUsuarioSchema = z.object({
   nome: nome.optional(),
+  email: email.optional(),
+  apelido: apelidoInput,
   telefone: z.string().trim().max(30).nullable().optional(),
   papelGlobal: papel.optional(),
   ativo: z.boolean().optional(),
@@ -23,8 +26,45 @@ export const atualizarUsuarioSchema = z.object({
   funcaoIds: z.array(z.string()).max(200).optional(),
   grupoIds: z.array(z.string()).max(100).optional(),
 });
+// O próprio membro edita os próprios dados (sem papel/ativo/funções aqui).
+export const meuPerfilSchema = z.object({
+  nome: nome.optional(),
+  email: email.optional(),
+  apelido: apelidoInput,
+  telefone: z.string().trim().max(30).nullable().optional(),
+});
 
-const normalizarTelefone = (t?: string | null) => (t ? t.replace(/[^\d+]/g, "") || null : null);
+// Telefone só com dígitos (login por telefone compara assim).
+const normalizarTelefone = (t?: string | null) => (t ? t.replace(/\D/g, "") || null : null);
+
+/** Apelido de login: minúsculo, sem "@", 3–30 letras/números e . _ - */
+export function normalizarApelido(v?: string | null): string | null {
+  if (v === undefined || v === null) return null;
+  const a = v.trim().replace(/^@/, "").toLowerCase();
+  if (!a) return null;
+  if (!/^[a-z0-9._-]{3,30}$/.test(a))
+    throw new HttpError(400, "Apelido inválido: use de 3 a 30 letras, números, ponto, hífen ou underline — sem espaços nem acentos.");
+  return a;
+}
+
+async function assertEmailLivre(emailNovo: string, excluirId?: string) {
+  const existente = await prisma.usuario.findUnique({ where: { email: emailNovo }, select: { id: true } });
+  if (existente && existente.id !== excluirId) throw new HttpError(409, "Já existe um usuário com este e-mail.");
+}
+async function assertApelidoLivre(igrejaId: string, apelido: string | null, excluirId?: string) {
+  if (!apelido) return;
+  const existente = await prisma.usuario.findFirst({
+    where: { igrejaId, apelido, ...(excluirId ? { NOT: { id: excluirId } } : {}) }, select: { id: true },
+  });
+  if (existente) throw new HttpError(409, "Este apelido já está em uso.");
+}
+async function assertTelefoneLivre(igrejaId: string, tel: string | null, excluirId?: string) {
+  if (!tel) return;
+  const existente = await prisma.usuario.findFirst({
+    where: { igrejaId, telefone: tel, ...(excluirId ? { NOT: { id: excluirId } } : {}) }, select: { id: true },
+  });
+  if (existente) throw new HttpError(409, "Este telefone já está cadastrado para outro membro.");
+}
 
 export async function listarUsuarios(ctx: Contexto) {
   exigir(podeAdministrar(ctx));
@@ -32,7 +72,7 @@ export async function listarUsuarios(ctx: Contexto) {
     where: { igrejaId: ctx.igrejaId },
     orderBy: [{ ativo: "desc" }, { nome: "asc" }],
     select: {
-      id: true, nome: true, email: true, telefone: true, papelGlobal: true,
+      id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true,
       ativo: true, emailVerificado: true, deveTrocarSenha: true, ultimoLogin: true, criadoEm: true,
       funcoes: { select: { funcaoId: true } },
       gruposMembro: { select: { grupoId: true, papel: true } },
@@ -46,16 +86,19 @@ export async function criarUsuario(ctx: Contexto, dados: unknown) {
   const d = criarUsuarioSchema.parse(dados);
   const erroSenha = validarSenha(d.senha, { email: d.email, nome: d.nome });
   if (erroSenha) throw new HttpError(400, erroSenha);
-  if (await prisma.usuario.findUnique({ where: { email: d.email } }))
-    throw new HttpError(409, "Já existe um usuário com este e-mail.");
+  await assertEmailLivre(d.email);
+  const apelido = normalizarApelido(d.apelido);
+  await assertApelidoLivre(ctx.igrejaId, apelido);
+  const tel = normalizarTelefone(d.telefone);
+  await assertTelefoneLivre(ctx.igrejaId, tel);
   const usuario = await prisma.usuario.create({
     data: {
-      igrejaId: ctx.igrejaId, nome: d.nome, email: d.email,
-      telefone: normalizarTelefone(d.telefone), papelGlobal: d.papelGlobal,
+      igrejaId: ctx.igrejaId, nome: d.nome, email: d.email, apelido,
+      telefone: tel, papelGlobal: d.papelGlobal,
       senhaHash: await hashSenha(d.senha),
       emailVerificado: true, // cadastrado presencialmente pelo administrador
     },
-    select: { id: true, nome: true, email: true, papelGlobal: true, ativo: true },
+    select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true },
   });
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "criar_direto",
@@ -82,6 +125,13 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
       throw new HttpError(400, "É preciso manter pelo menos um administrador ativo. Promova outro membro a administrador primeiro.");
   }
 
+  // Identificadores de login (e-mail/apelido/telefone únicos quando presentes).
+  if (d.email !== undefined && d.email !== alvo.email) await assertEmailLivre(d.email, alvo.id);
+  const apelidoNovo = d.apelido !== undefined ? normalizarApelido(d.apelido) : undefined;
+  if (apelidoNovo !== undefined) await assertApelidoLivre(ctx.igrejaId, apelidoNovo, alvo.id);
+  const telefoneNovo = d.telefone !== undefined ? normalizarTelefone(d.telefone) : undefined;
+  if (telefoneNovo !== undefined) await assertTelefoneLivre(ctx.igrejaId, telefoneNovo, alvo.id);
+
   // Multifunções/grupos (se vierem no corpo, substituem os vínculos atuais).
   const funcaoIds = d.funcaoIds !== undefined ? [...new Set(d.funcaoIds)] : undefined;
   const grupoIds = d.grupoIds !== undefined ? [...new Set(d.grupoIds)] : undefined;
@@ -97,11 +147,13 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
       where: { id: alvo.id },
       data: {
         ...(d.nome !== undefined ? { nome: d.nome } : {}),
-        ...(d.telefone !== undefined ? { telefone: normalizarTelefone(d.telefone) } : {}),
+        ...(d.email !== undefined ? { email: d.email, ...(d.email !== alvo.email ? { emailVerificado: false } : {}) } : {}),
+        ...(apelidoNovo !== undefined ? { apelido: apelidoNovo } : {}),
+        ...(telefoneNovo !== undefined ? { telefone: telefoneNovo } : {}),
         ...(d.papelGlobal !== undefined ? { papelGlobal: d.papelGlobal } : {}),
         ...(d.ativo !== undefined ? { ativo: d.ativo } : {}),
       },
-      select: { id: true, nome: true, email: true, telefone: true, papelGlobal: true, ativo: true, deveTrocarSenha: true },
+      select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true, deveTrocarSenha: true },
     });
     if (funcaoIds !== undefined) {
       await tx.usuarioFuncao.deleteMany({ where: { usuarioId: alvo.id } });
@@ -124,6 +176,34 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "atualizar",
     detalhes: { papelGlobal: usuario.papelGlobal, ativo: usuario.ativo },
+  });
+  return usuario;
+}
+
+// O próprio membro atualiza seus dados cadastrais (nome, apelido, e-mail, telefone).
+export async function atualizarMeuPerfil(ctx: Contexto, dados: unknown) {
+  const d = meuPerfilSchema.parse(dados);
+  const alvo = await prisma.usuario.findFirst({ where: { id: ctx.id, igrejaId: ctx.igrejaId } });
+  if (!alvo) throw new HttpError(404, "Usuário não encontrado.");
+  if (d.email !== undefined && d.email !== alvo.email) await assertEmailLivre(d.email, alvo.id);
+  const apelidoNovo = d.apelido !== undefined ? normalizarApelido(d.apelido) : undefined;
+  if (apelidoNovo !== undefined) await assertApelidoLivre(ctx.igrejaId, apelidoNovo, alvo.id);
+  const telefoneNovo = d.telefone !== undefined ? normalizarTelefone(d.telefone) : undefined;
+  if (telefoneNovo !== undefined) await assertTelefoneLivre(ctx.igrejaId, telefoneNovo, alvo.id);
+
+  const usuario = await prisma.usuario.update({
+    where: { id: alvo.id },
+    data: {
+      ...(d.nome !== undefined ? { nome: d.nome } : {}),
+      ...(d.email !== undefined ? { email: d.email, ...(d.email !== alvo.email ? { emailVerificado: false } : {}) } : {}),
+      ...(apelidoNovo !== undefined ? { apelido: apelidoNovo } : {}),
+      ...(telefoneNovo !== undefined ? { telefone: telefoneNovo } : {}),
+    },
+    select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true, deveTrocarSenha: true },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "atualizar_perfil",
+    detalhes: { campos: Object.keys(d) },
   });
   return usuario;
 }

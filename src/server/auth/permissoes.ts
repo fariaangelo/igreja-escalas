@@ -10,6 +10,8 @@ export interface Contexto {
   igrejaId: string;
   nome: string;
   email: string;
+  apelido?: string | null;
+  telefone?: string | null;
   papelGlobal: PapelGlobal;
   deveTrocarSenha?: boolean; // true após senha temporária do admin: só troca a senha até trocar
   grupos: Record<string, PapelGrupo>; // grupoId -> papel

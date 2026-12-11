@@ -10,6 +10,7 @@ export default function Convite() {
   const [email, setEmail] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [nome, setNome] = useState("");
+  const [apelido, setApelido] = useState("");
   const [telefone, setTelefone] = useState("");
   const [senha, setSenha] = useState("");
   const [senha2, setSenha2] = useState("");
@@ -25,7 +26,7 @@ export default function Convite() {
   async function criar() {
     setErro("");
     if (senha !== senha2) return setErro("As senhas não conferem.");
-    const r = await postJson(`/api/convites/${token}/aceitar`, { nome, telefone: telefone || undefined, senha });
+    const r = await postJson(`/api/convites/${token}/aceitar`, { nome, apelido: apelido.trim() || undefined, telefone: telefone || undefined, senha });
     if (r.ok) window.location.href = comBase("/");
     else {
       const j = await r.json();
@@ -46,6 +47,11 @@ export default function Convite() {
             <label className={rotulo} htmlFor="convite-nome">Seu nome</label>
             <input id="convite-nome" className={campo} autoComplete="name" placeholder="Nome completo"
               value={nome} onChange={(e) => setNome(e.target.value)} />
+          </div>
+          <div>
+            <label className={rotulo} htmlFor="convite-apelido">Apelido para login (opcional)</label>
+            <input id="convite-apelido" className={campo} placeholder="@seu.apelido"
+              value={apelido} onChange={(e) => setApelido(e.target.value)} />
           </div>
           <div>
             <label className={rotulo} htmlFor="convite-tel">Telefone (opcional)</label>

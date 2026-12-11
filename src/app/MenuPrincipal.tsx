@@ -73,6 +73,7 @@ export default function MenuPrincipal() {
     { href: "/musicas", texto: "Músicas", corAtiva: "bg-violet-600 text-white shadow-sm" },
     { href: "/mais-usadas", texto: "Mais utilizadas", corAtiva: "bg-amber-600 text-white shadow-sm" },
     { href: "/indisponibilidades", texto: "Indisponibilidades", corAtiva: "bg-sky-600 text-white shadow-sm" },
+    { href: "/perfil", texto: "Meu perfil", corAtiva: "bg-cyan-600 text-white shadow-sm" },
     ...(perfil?.gestor
       ? [
           { href: "/membros", texto: "Membros", corAtiva: "bg-rose-600 text-white shadow-sm" },

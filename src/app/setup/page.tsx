@@ -14,6 +14,7 @@ export default function Setup() {
   const [igrejaNome, setIgrejaNome] = useState("");
   const [nomeAdmin, setNomeAdmin] = useState("");
   const [email, setEmail] = useState("");
+  const [apelido, setApelido] = useState("");
   const [senha, setSenha] = useState("");
   const [senha2, setSenha2] = useState("");
   const [msg, setMsg] = useState("");
@@ -40,7 +41,7 @@ export default function Setup() {
     try {
       const r = await fetchApi("/api/setup", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ igrejaNome: igrejaNome.trim(), nomeAdmin: nomeAdmin.trim(), email: email.trim(), senha }),
+        body: JSON.stringify({ igrejaNome: igrejaNome.trim(), nomeAdmin: nomeAdmin.trim(), email: email.trim(), apelido: apelido.trim() || undefined, senha }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -101,6 +102,11 @@ export default function Setup() {
             <label className={rotulo} htmlFor="setup-email">Seu e-mail</label>
             <input id="setup-email" className={campo} type="email" autoComplete="email" placeholder="voce@igreja.org"
               value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label className={rotulo} htmlFor="setup-apelido">Apelido para login (opcional)</label>
+            <input id="setup-apelido" className={campo} placeholder="@seu.apelido"
+              value={apelido} onChange={(e) => setApelido(e.target.value)} />
           </div>
           <div>
             <label className={rotulo} htmlFor="setup-senha">Senha do administrador</label>

@@ -6,16 +6,16 @@ import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, icone
 import { IconeLapiz, IconeX, IconeCheck } from "@/lib/icones";
 
 type Usuario = {
-  id: string; nome: string; email: string; telefone: string | null;
+  id: string; nome: string; email: string; apelido?: string | null; telefone: string | null;
   papelGlobal: string; ativo: boolean; deveTrocarSenha: boolean; ultimoLogin: string | null;
   funcoes?: { funcaoId: string }[];
   gruposMembro?: { grupoId: string; papel: string }[];
 };
 type FuncaoCatalogo = { id: string; nome: string; areaId: string; area: { nome: string } };
 type GrupoCatalogo = { id: string; nome: string };
-type FormNovo = { nome: string; email: string; telefone: string; senha: string; senha2: string; papelGlobal: string };
+type FormNovo = { nome: string; email: string; apelido: string; telefone: string; senha: string; senha2: string; papelGlobal: string };
 type FormEdicao = {
-  id: string; nome: string; telefone: string; papelGlobal: string; ativo: boolean;
+  id: string; nome: string; email: string; apelido: string; telefone: string; papelGlobal: string; ativo: boolean;
   funcaoIds: string[]; grupoIds: string[];
 };
 
@@ -38,7 +38,7 @@ export default function Membros() {
   const [ok, setOk] = useState(true);
   const [erroPagina, setErroPagina] = useState("");
   const [modo, setModo] = useState<"direto" | "convite">("direto");
-  const [novo, setNovo] = useState<FormNovo>({ nome: "", email: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
+  const [novo, setNovo] = useState<FormNovo>({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
   const [conviteEmail, setConviteEmail] = useState("");
   const [convitePapel, setConvitePapel] = useState("MEMBRO");
   const [linkConvite, setLinkConvite] = useState("");
@@ -69,13 +69,13 @@ export default function Membros() {
     setEnviando(true);
     try {
       const r = await postJson("/api/usuarios", {
-        nome: novo.nome.trim(), email: novo.email.trim(), telefone: novo.telefone.trim() || undefined,
+        nome: novo.nome.trim(), email: novo.email.trim(), apelido: novo.apelido.trim() || undefined, telefone: novo.telefone.trim() || undefined,
         senha: novo.senha, papelGlobal: novo.papelGlobal,
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível cadastrar.");
       salvarMsg(`Membro "${j.nome}" cadastrado. Entregue a senha a ele (ele pode trocá-la depois em “Esqueci minha senha”).`);
-      setNovo({ nome: "", email: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
+      setNovo({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
       await carregar();
     } finally { setEnviando(false); }
   }
@@ -99,7 +99,7 @@ export default function Membros() {
     const r = await fetchApi(`/api/usuarios/${editando.id}`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        nome: editando.nome.trim(), telefone: editando.telefone.trim() || null,
+        nome: editando.nome.trim(), email: editando.email.trim(), apelido: editando.apelido.trim() || null, telefone: editando.telefone.trim() || null,
         papelGlobal: editando.papelGlobal, ativo: editando.ativo,
         funcaoIds: editando.funcaoIds, grupoIds: editando.grupoIds,
       }),
@@ -181,6 +181,11 @@ export default function Membros() {
                       value={novo.telefone} onChange={(e) => setNovo({ ...novo, telefone: e.target.value })} />
                   </div>
                   <div>
+                    <label className={rotulo} htmlFor="m-apelido">Apelido p/ login (opcional)</label>
+                    <input id="m-apelido" className={campo} placeholder="@apelido"
+                      value={novo.apelido} onChange={(e) => setNovo({ ...novo, apelido: e.target.value })} />
+                  </div>
+                  <div>
                     <label className={rotulo} htmlFor="m-papel">Tipo de acesso</label>
                     <select id="m-papel" className={campo} value={novo.papelGlobal}
                       onChange={(e) => setNovo({ ...novo, papelGlobal: e.target.value })}>
@@ -246,6 +251,7 @@ export default function Membros() {
               {usuarios.map((u) => {
                 const meta = [
                   u.email,
+                  ...(u.apelido ? [`@${u.apelido}`] : []),
                   `último acesso ${fmtData(u.ultimoLogin)}`,
                   ...(u.funcoes?.length ? [`${u.funcoes.length} função(ões)`] : []),
                   ...(u.gruposMembro?.length ? [`${u.gruposMembro.length} grupo(s)`] : []),
@@ -280,7 +286,18 @@ export default function Membros() {
                             Acesso ativo
                           </label>
                         </div>
-                        <p className="text-sm text-gray-500">E-mail de login: {u.email} (não é alterado aqui)</p>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className={rotulo} htmlFor={`e-email-${u.id}`}>E-mail (login)</label>
+                            <input id={`e-email-${u.id}`} className={campo} type="email" value={editando.email}
+                              onChange={(e) => setEditando({ ...editando, email: e.target.value })} />
+                          </div>
+                          <div>
+                            <label className={rotulo} htmlFor={`e-apelido-${u.id}`}>Apelido (login)</label>
+                            <input id={`e-apelido-${u.id}`} className={campo} placeholder="@apelido" value={editando.apelido}
+                              onChange={(e) => setEditando({ ...editando, apelido: e.target.value })} />
+                          </div>
+                        </div>
 
                         <fieldset>
                           <legend className="font-semibold">Funções (pode marcar várias)</legend>
@@ -361,7 +378,7 @@ export default function Membros() {
                         </div>
                         <div className="flex shrink-0 gap-1.5">
                           <button className={iconeBtn} title="Editar" aria-label={`Editar ${u.nome}`}
-                            onClick={() => { setTempGerada(null); setEditando({ id: u.id, nome: u.nome, telefone: u.telefone ?? "", papelGlobal: u.papelGlobal, ativo: u.ativo, funcaoIds: (u.funcoes ?? []).map((f) => f.funcaoId), grupoIds: (u.gruposMembro ?? []).map((g) => g.grupoId) }); }}>
+                            onClick={() => { setTempGerada(null); setEditando({ id: u.id, nome: u.nome, email: u.email, apelido: u.apelido ?? "", telefone: u.telefone ?? "", papelGlobal: u.papelGlobal, ativo: u.ativo, funcaoIds: (u.funcoes ?? []).map((f) => f.funcaoId), grupoIds: (u.gruposMembro ?? []).map((g) => g.grupoId) }); }}>
                             <IconeLapiz />
                           </button>
                           <button
