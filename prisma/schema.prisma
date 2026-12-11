@@ -1,0 +1,449 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+enum PapelGlobal {
+  ADMIN
+  PASTOR // gestor como o ADMIN: todas as alterações (configurações, membros, escalas)
+  MEMBRO
+}
+enum PapelGrupo {
+  LIDER
+  MEMBRO
+}
+enum PapelArea {
+  COORDENADOR
+  MEMBRO
+}
+enum StatusEscala {
+  PENDENTE
+  CONFIRMADO
+  RECUSADO
+}
+enum TipoRegra {
+  FIXO
+  RODIZIO
+}
+enum UnidadeRodizio {
+  CULTO
+  FIM_DE_SEMANA
+}
+enum TipoAnexo {
+  PDF
+  AUDIO
+  IMAGEM
+}
+enum CanalNotificacao {
+  WEB_PUSH
+  WHATSAPP
+}
+enum StatusNotificacao {
+  PENDENTE
+  ENVIADA
+  FALHOU
+  CANCELADA
+}
+
+// ---------- Igreja e usuários ----------
+model Igreja {
+  logo     String?
+  id       String   @id @default(cuid())
+  nome     String
+  criadaEm DateTime @default(now())
+  usuarios Usuario[]
+  areas    Area[]
+  musicas  Musica[]
+  tags     Tag[]
+  modelos  CultoModelo[]
+  eventos  Evento[]
+  convites Convite[]
+  @@map("igrejas")
+}
+
+model Usuario {
+  id              String      @id @default(cuid())
+  igrejaId        String      @map("igreja_id")
+  nome            String
+  email           String      @unique
+  telefone        String?
+  senhaHash       String?     @map("senha_hash")
+  deveTrocarSenha Boolean     @default(false) @map("deve_trocar_senha") // senha temporária: troca obrigatória no 1º login
+  papelGlobal     PapelGlobal @default(MEMBRO) @map("papel_global")
+  ativo           Boolean     @default(true)
+  emailVerificado Boolean     @default(false) @map("email_verificado")
+  ultimoLogin     DateTime?   @map("ultimo_login")
+  criadoEm        DateTime    @default(now()) @map("criado_em")
+
+  igreja             Igreja              @relation(fields: [igrejaId], references: [id])
+  funcoes            UsuarioFuncao[]
+  gruposMembro       GrupoMembro[]
+  areasMembro        AreaMembro[]
+  escalas            Escala[]
+  indisponibilidades Indisponibilidade[]
+  refreshTokens      RefreshToken[]
+  resetsSenha        ResetSenha[]
+  notificacoes       Notificacao[]
+  regraPessoas       RegraPessoa[]
+  @@index([email])
+  @@map("usuarios")
+}
+
+// ---------- Áreas, funções, grupos ----------
+model Area {
+  id       String @id @default(cuid())
+  igrejaId String @map("igreja_id")
+  nome     String
+  igreja   Igreja @relation(fields: [igrejaId], references: [id])
+  funcoes  Funcao[]
+  grupos   Grupo[]
+  membros  AreaMembro[]
+  @@unique([igrejaId, nome])
+  @@map("areas")
+}
+
+model Funcao {
+  id          String @id @default(cuid())
+  areaId      String @map("area_id")
+  nome        String
+  area        Area   @relation(fields: [areaId], references: [id])
+  usuarios    UsuarioFuncao[]
+  vagasModelo CultoModeloVaga[]
+  regras      RegraEscala[]
+  vagasEvento EventoVaga[]
+  escalas     Escala[]
+  @@unique([areaId, nome])
+  @@map("funcoes")
+}
+
+model UsuarioFuncao {
+  usuarioId String  @map("usuario_id")
+  funcaoId  String  @map("funcao_id")
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  funcao    Funcao  @relation(fields: [funcaoId], references: [id], onDelete: Cascade)
+  @@id([usuarioId, funcaoId])
+  @@map("usuario_funcoes")
+}
+
+model Grupo {
+  id      String @id @default(cuid())
+  areaId  String @map("area_id") // sempre a área Louvor
+  nome    String
+  area    Area   @relation(fields: [areaId], references: [id])
+  membros GrupoMembro[]
+  musicas MusicaGrupo[]
+  eventos EventoGrupo[]
+  modelos CultoModeloGrupo[]
+  regras  RegraEscala[]
+  @@unique([areaId, nome])
+  @@map("grupos")
+}
+
+model GrupoMembro {
+  grupoId   String     @map("grupo_id")
+  usuarioId String     @map("usuario_id")
+  papel     PapelGrupo @default(MEMBRO)
+  grupo     Grupo      @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  usuario   Usuario    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@id([grupoId, usuarioId])
+  @@map("grupo_membros")
+}
+
+model AreaMembro {
+  areaId    String    @map("area_id")
+  usuarioId String    @map("usuario_id")
+  papel     PapelArea @default(MEMBRO)
+  area      Area      @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@id([areaId, usuarioId])
+  @@map("area_membros")
+}
+
+// ---------- Músicas ----------
+model Musica {
+  id          String   @id @default(cuid())
+  igrejaId    String   @map("igreja_id")
+  titulo      String
+  artista     String?
+  tomOriginal String?  @map("tom_original")
+  bpm         Int?
+  letra       String?  @db.Text
+  cifra       String?  @db.Text
+  linkYoutube String?  @map("link_youtube")
+  linkSpotify String?  @map("link_spotify")
+  observacoes String?  @db.Text
+  ativa       Boolean  @default(true)
+  criadaEm    DateTime @default(now()) @map("criada_em")
+  igreja      Igreja   @relation(fields: [igrejaId], references: [id])
+  tags        MusicaTag[]
+  grupos      MusicaGrupo[] // grupos de louvor que enxergam esta música (vazio = todos os grupos)
+  anexos      MusicaAnexo[]
+  eventos     EventoMusica[]
+  @@map("musicas")
+}
+
+model Tag {
+  id       String @id @default(cuid())
+  igrejaId String @map("igreja_id")
+  nome     String
+  igreja   Igreja @relation(fields: [igrejaId], references: [id])
+  musicas  MusicaTag[]
+  @@unique([igrejaId, nome])
+  @@map("tags")
+}
+
+model MusicaTag {
+  musicaId String @map("musica_id")
+  tagId    String @map("tag_id")
+  musica   Musica @relation(fields: [musicaId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  @@id([musicaId, tagId])
+  @@map("musica_tags")
+}
+
+// Vínculo música ↔ grupo de louvor (N:N): música só aparece para membros dos grupos vinculados.
+// Sem vínculo = música geral, visível a todos os membros. Atribuição só por gestor (ADMIN/PASTOR).
+model MusicaGrupo {
+  musicaId String @map("musica_id")
+  grupoId  String @map("grupo_id")
+  musica   Musica @relation(fields: [musicaId], references: [id], onDelete: Cascade)
+  grupo    Grupo  @relation(fields: [grupoId], references: [id])
+  @@id([musicaId, grupoId])
+  @@map("musica_grupos")
+}
+
+model MusicaAnexo {
+  id           String    @id @default(cuid())
+  musicaId     String    @map("musica_id")
+  tipo         TipoAnexo
+  nomeArquivo  String    @map("nome_arquivo")
+  chaveStorage String    @map("chave_storage") // chave no storage S3/MinIO
+  mimeType     String    @map("mime_type")
+  tamanho      Int
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  musica       Musica    @relation(fields: [musicaId], references: [id], onDelete: Cascade)
+  @@map("musica_anexos")
+}
+
+// ---------- Modelos de culto e regras (configuráveis pelo admin) ----------
+model CultoModelo {
+  id        String  @id @default(cuid())
+  igrejaId  String  @map("igreja_id")
+  nome      String
+  diaSemana Int     @map("dia_semana") // 0=domingo ... 6=sábado
+  hora      String // "HH:mm" — configuração, não valor fixo no código
+  remoto    Boolean @default(false)
+  ativo     Boolean @default(true)
+  igreja    Igreja  @relation(fields: [igrejaId], references: [id])
+  grupos    CultoModeloGrupo[]
+  vagas     CultoModeloVaga[]
+  regras    RegraEscala[]
+  eventos   Evento[]
+  @@unique([igrejaId, nome])
+  @@map("culto_modelos")
+}
+
+// Acréscimo ao modelo da spec: grupos que tocam por padrão em cada modelo
+model CultoModeloGrupo {
+  modeloId String      @map("modelo_id")
+  grupoId  String      @map("grupo_id")
+  modelo   CultoModelo @relation(fields: [modeloId], references: [id], onDelete: Cascade)
+  grupo    Grupo       @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  @@id([modeloId, grupoId])
+  @@map("culto_modelo_grupos")
+}
+
+model CultoModeloVaga {
+  id             String      @id @default(cuid())
+  modeloId       String      @map("modelo_id")
+  funcaoId       String      @map("funcao_id")
+  quantidade     Int         @default(1)
+  obrigatoria    Boolean     @default(true)
+  // Acréscimo: false = vaga opcional, nasce desativada no evento
+  ativaPorPadrao Boolean     @default(true) @map("ativa_por_padrao")
+  modelo         CultoModelo @relation(fields: [modeloId], references: [id], onDelete: Cascade)
+  funcao         Funcao      @relation(fields: [funcaoId], references: [id])
+  @@unique([modeloId, funcaoId])
+  @@map("culto_modelo_vagas")
+}
+
+model RegraEscala {
+  id           String         @id @default(cuid())
+  modeloId     String         @map("modelo_id")
+  funcaoId     String         @map("funcao_id")
+  tipo         TipoRegra
+  grupoId      String?        @map("grupo_id")
+  unidade      UnidadeRodizio @default(CULTO)
+  aCadaSemanas Int            @default(1) @map("a_cada_semanas")
+  // Acréscimo: âncora do rodízio. Mesma âncora + mesma lista de pessoas
+  // = mesma pessoa na sexta e no domingo do mesmo fim de semana.
+  ancora       DateTime?      @db.Date
+  modelo       CultoModelo    @relation(fields: [modeloId], references: [id], onDelete: Cascade)
+  funcao       Funcao         @relation(fields: [funcaoId], references: [id])
+  grupo        Grupo?         @relation(fields: [grupoId], references: [id])
+  pessoas      RegraPessoa[]
+  @@map("regras_escala")
+}
+
+model RegraPessoa {
+  regraId   String      @map("regra_id")
+  usuarioId String      @map("usuario_id")
+  ordem     Int
+  regra     RegraEscala @relation(fields: [regraId], references: [id], onDelete: Cascade)
+  usuario   Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@id([regraId, usuarioId])
+  @@map("regra_pessoas")
+}
+
+// ---------- Eventos e escalas ----------
+model Evento {
+  id              String       @id @default(cuid())
+  igrejaId        String       @map("igreja_id")
+  modeloId        String?      @map("modelo_id")
+  titulo          String
+  dataHora        DateTime     @map("data_hora")
+  local           String?
+  remoto          Boolean      @default(false)
+  linkTransmissao String?      @map("link_transmissao")
+  observacoes     String?      @db.Text // ex.: "Santa Ceia" no domingo
+  publicado       Boolean      @default(false)
+  igreja          Igreja       @relation(fields: [igrejaId], references: [id])
+  modelo          CultoModelo? @relation(fields: [modeloId], references: [id])
+  grupos          EventoGrupo[]
+  musicas         EventoMusica[]
+  vagas           EventoVaga[]
+  escalas         Escala[]
+  @@index([dataHora])
+  @@map("eventos")
+}
+
+model EventoGrupo {
+  eventoId String @map("evento_id")
+  grupoId  String @map("grupo_id")
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  grupo    Grupo  @relation(fields: [grupoId], references: [id])
+  @@id([eventoId, grupoId])
+  @@map("evento_grupos")
+}
+
+model EventoMusica {
+  id       String  @id @default(cuid())
+  eventoId String  @map("evento_id")
+  musicaId String  @map("musica_id")
+  ordem    Int
+  tomUsado String? @map("tom_usado")
+  evento   Evento  @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  musica   Musica  @relation(fields: [musicaId], references: [id])
+  @@index([eventoId, ordem])
+  @@map("evento_musicas")
+}
+
+model EventoVaga {
+  id          String  @id @default(cuid())
+  eventoId    String  @map("evento_id")
+  funcaoId    String  @map("funcao_id")
+  quantidade  Int     @default(1)
+  obrigatoria Boolean @default(true)
+  ativa       Boolean @default(true)
+  evento      Evento  @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  funcao      Funcao  @relation(fields: [funcaoId], references: [id])
+  @@unique([eventoId, funcaoId])
+  @@map("evento_vagas")
+}
+
+model Escala {
+  id        String       @id @default(cuid())
+  eventoId  String       @map("evento_id")
+  usuarioId String       @map("usuario_id")
+  funcaoId  String       @map("funcao_id")
+  status    StatusEscala @default(PENDENTE)
+  motivo    String?
+  criadaEm  DateTime     @default(now()) @map("criada_em")
+  evento    Evento       @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  usuario   Usuario      @relation(fields: [usuarioId], references: [id])
+  funcao    Funcao       @relation(fields: [funcaoId], references: [id])
+  @@unique([eventoId, usuarioId, funcaoId])
+  @@index([usuarioId])
+  @@map("escalas")
+}
+
+model Indisponibilidade {
+  id         String   @id @default(cuid())
+  usuarioId  String   @map("usuario_id")
+  dataInicio DateTime @map("data_inicio") @db.Date
+  dataFim    DateTime @map("data_fim") @db.Date
+  motivo     String?
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@index([usuarioId, dataInicio, dataFim])
+  @@map("indisponibilidades")
+}
+
+// ---------- Auth, convites, notificações, auditoria ----------
+model RefreshToken {
+  id         String    @id @default(cuid())
+  usuarioId  String    @map("usuario_id")
+  tokenHash  String    @unique @map("token_hash")
+  familiaId  String    @map("familia_id") // detecta reuso após rotação
+  expiraEm   DateTime  @map("expira_em")
+  revogadoEm DateTime? @map("revogado_em")
+  criadoEm   DateTime  @default(now()) @map("criado_em")
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@index([usuarioId])
+  @@map("refresh_tokens")
+}
+
+model Convite {
+  id          String      @id @default(cuid())
+  igrejaId    String      @map("igreja_id")
+  email       String
+  papelGlobal PapelGlobal @default(MEMBRO) @map("papel_global")
+  tokenHash   String      @unique @map("token_hash")
+  expiraEm    DateTime    @map("expira_em")
+  usadoEm     DateTime?   @map("usado_em")
+  criadoPorId String?     @map("criado_por_id")
+  criadoEm    DateTime    @default(now()) @map("criado_em")
+  igreja      Igreja      @relation(fields: [igrejaId], references: [id])
+  @@map("convites")
+}
+
+model ResetSenha {
+  id        String    @id @default(cuid())
+  usuarioId String    @map("usuario_id")
+  tokenHash String    @unique @map("token_hash")
+  expiraEm  DateTime  @map("expira_em")
+  usadoEm   DateTime? @map("usado_em")
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@map("reset_senha")
+}
+
+model Notificacao {
+  id           String            @id @default(cuid())
+  usuarioId    String            @map("usuario_id")
+  canal        CanalNotificacao
+  tipo         String
+  payload      Json
+  agendadaPara DateTime          @default(now()) @map("agendada_para")
+  status       StatusNotificacao @default(PENDENTE)
+  tentativas   Int               @default(0)
+  enviadaEm    DateTime?         @map("enviada_em")
+  usuario      Usuario           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@index([status, agendadaPara])
+  @@map("notificacoes")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  usuarioId  String?  @map("usuario_id")
+  entidade   String
+  entidadeId String   @map("entidade_id")
+  acao       String
+  detalhes   Json?
+  criadoEm   DateTime @default(now()) @map("criado_em")
+  @@index([entidade, entidadeId])
+  @@map("audit_log")
+}

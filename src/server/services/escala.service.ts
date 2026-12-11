@@ -1,0 +1,316 @@
+import { prisma } from "@/lib/prisma";
+import { HttpError } from "@/server/http";
+import {
+  exigir, podeAdministrar, podeEscalarArea, podeResponderEscala, ehLiderDe,
+  type Contexto,
+} from "@/server/auth/permissoes";
+import { registrarAuditoria } from "@/server/audit";
+import type { Prisma } from "@prisma/client";
+import { escolherPessoas, indisponivelEm, indiceRodizio, type PeriodoIndisponivel } from "./rodizio";
+
+// Brasil sem horário de verão: -03:00 fixo.
+function limites(mes: string) {
+  const [a, m] = mes.split("-").map(Number);
+  return { inicio: new Date(Date.UTC(a, m - 1, 1, 3)), fim: new Date(Date.UTC(a, m, 1, 3)), dias: new Date(Date.UTC(a, m, 0)).getUTCDate() };
+}
+
+// Data local (America/Sao_Paulo = UTC-3 fixo) de um instante, "YYYY-MM-DD".
+export const dataLocalISO = (d: Date) => new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+
+export async function gerar(ctx: Contexto, mes: string) {
+  exigir(podeAdministrar(ctx));
+  const lim = limites(mes);
+  const modelos = await prisma.cultoModelo.findMany({
+    where: { igrejaId: ctx.igrejaId, ativo: true },
+    include: { grupos: true, vagas: true, regras: { include: { pessoas: { orderBy: { ordem: "asc" } } } } },
+  });
+  // Indisponibilidades do mês: quem está de férias/ausente é pulado na geração.
+  const brutas = await prisma.indisponibilidade.findMany({
+    where: {
+      usuario: { igrejaId: ctx.igrejaId },
+      dataInicio: { lte: lim.fim }, dataFim: { gte: lim.inicio },
+    },
+    select: { usuarioId: true, dataInicio: true, dataFim: true },
+  });
+  const periodos: PeriodoIndisponivel[] = brutas.map((p) => ({
+    usuarioId: p.usuarioId,
+    inicio: p.dataInicio.toISOString().slice(0, 10),
+    fim: p.dataFim.toISOString().slice(0, 10),
+  }));
+
+  let criados = 0;
+  for (let dia = 1; dia <= lim.dias; dia++) {
+    const iso = `${mes}-${String(dia).padStart(2, "0")}`;
+    const data = new Date(`${iso}T00:00:00Z`);
+    for (const m of modelos.filter((x) => x.diaSemana === data.getUTCDay())) {
+      const dataHora = new Date(`${iso}T${m.hora}:00-03:00`);
+      if (dataHora < new Date()) continue;
+      // Não duplica: um culto por modelo por dia.
+      const inicioDia = new Date(`${iso}T00:00:00-03:00`);
+      const existe = await prisma.evento.count({
+        where: { modeloId: m.id, dataHora: { gte: inicioDia, lt: new Date(inicioDia.getTime() + 86_400_000) } },
+      });
+      if (existe) continue;
+
+      const escalas = m.vagas.filter((v) => v.ativaPorPadrao).flatMap((v) => {
+        const r = m.regras.find((x) => x.funcaoId === v.funcaoId);
+        if (!r || !r.pessoas.length) return [];
+        const pessoas = r.pessoas.map((p) => p.usuarioId);
+        const ini = r.tipo === "RODIZIO" ? indiceRodizio(data, r.ancora ?? data, r.aCadaSemanas, pessoas.length) : 0;
+        return escolherPessoas(pessoas, ini, Math.min(v.quantidade, pessoas.length),
+          (usuarioId) => !indisponivelEm(periodos, usuarioId, iso))
+          .map((usuarioId) => ({ usuarioId, funcaoId: v.funcaoId }));
+      });
+      await prisma.evento.create({
+        data: {
+          igrejaId: ctx.igrejaId, modeloId: m.id, titulo: m.nome, dataHora, remoto: m.remoto,
+          grupos: { create: m.grupos.map((g) => ({ grupoId: g.grupoId })) },
+          vagas: { create: m.vagas.map((v) => ({ funcaoId: v.funcaoId, quantidade: v.quantidade, obrigatoria: v.obrigatoria, ativa: v.ativaPorPadrao })) },
+          escalas: { create: escalas },
+        },
+      });
+      criados++;
+    }
+  }
+  await registrarAuditoria({ usuarioId: ctx.id, entidade: "escala", entidadeId: mes, acao: "gerar", detalhes: { criados } });
+  return { criados };
+}
+
+export async function listarMes(ctx: Contexto, mes: string) {
+  const { inicio, fim } = limites(mes);
+  return prisma.evento.findMany({
+    where: { igrejaId: ctx.igrejaId, dataHora: { gte: inicio, lt: fim } },
+    orderBy: { dataHora: "asc" },
+    include: {
+      vagas: { where: { ativa: true }, include: { funcao: true } },
+      escalas: { include: { usuario: { select: { nome: true } } } },
+      grupos: { select: { grupoId: true } },
+      musicas: {
+        orderBy: { ordem: "asc" },
+        include: { musica: { select: { id: true, titulo: true, artista: true, tomOriginal: true } } },
+      },
+    },
+  });
+}
+
+// Admin, coordenador da área da função ou líder de um grupo do culto pode escalar manualmente.
+function exigirPodeEscalar(ctx: Contexto, areaId: string, grupoIds: string[]) {
+  exigir(
+    podeEscalarArea(ctx, areaId) || grupoIds.some((g) => ehLiderDe(ctx, g)),
+    "Você não pode escalar este culto.",
+  );
+}
+
+export async function atribuir(ctx: Contexto, dados: { eventoId: string; usuarioId: string; funcaoId: string }) {
+  const evento = await prisma.evento.findFirst({
+    where: { id: dados.eventoId, igrejaId: ctx.igrejaId },
+    include: { grupos: true },
+  });
+  if (!evento) throw new HttpError(404, "Culto não encontrado.");
+  const vaga = await prisma.eventoVaga.findFirst({
+    where: { eventoId: evento.id, funcaoId: dados.funcaoId, ativa: true },
+    include: { funcao: true },
+  });
+  if (!vaga) throw new HttpError(400, "Esta função não tem vaga ativa neste culto.");
+  exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
+
+  const usuario = await prisma.usuario.findFirst({ where: { id: dados.usuarioId, igrejaId: ctx.igrejaId } });
+  if (!usuario) throw new HttpError(404, "Pessoa não encontrada.");
+  if (!usuario.ativo) throw new HttpError(400, "Pessoa inativa não pode ser escalada.");
+  if (!(await prisma.usuarioFuncao.findUnique({
+    where: { usuarioId_funcaoId: { usuarioId: usuario.id, funcaoId: vaga.funcaoId } },
+  }))) throw new HttpError(400, `${usuario.nome} não tem a função ${vaga.funcao.nome} cadastrada.`);
+
+  if (await prisma.escala.findFirst({ where: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId } }))
+    throw new HttpError(409, `${usuario.nome} já está escalado nesta função neste culto.`);
+
+  const preenchidas = await prisma.escala.count({ where: { eventoId: evento.id, funcaoId: vaga.funcaoId } });
+  if (preenchidas >= vaga.quantidade)
+    throw new HttpError(400, `A vaga de ${vaga.funcao.nome} já está completa (${vaga.quantidade}).`);
+
+  const dia = new Date(`${dataLocalISO(evento.dataHora)}T00:00:00Z`);
+  if (await prisma.indisponibilidade.findFirst({
+    where: { usuarioId: usuario.id, dataInicio: { lte: dia }, dataFim: { gte: dia } },
+  })) throw new HttpError(400, `${usuario.nome} está indisponível nesta data.`);
+
+  const escala = await prisma.escala.create({
+    data: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId },
+    include: { usuario: { select: { nome: true } }, funcao: { select: { nome: true } } },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "escala", entidadeId: escala.id, acao: "atribuir",
+    detalhes: { eventoId: evento.id, escaladoId: usuario.id, funcaoId: vaga.funcaoId },
+  });
+  return escala;
+}
+
+// Ajusta quantas pessoas cabem numa vaga deste culto (ex.: 1 -> 3 vocais).
+// Não pode ficar menor que o número de já escalados na função.
+export async function ajustarVaga(
+  ctx: Contexto, dados: { eventoId: string; funcaoId: string; quantidade: number },
+) {
+  const evento = await prisma.evento.findFirst({
+    where: { id: dados.eventoId, igrejaId: ctx.igrejaId },
+    include: { grupos: true },
+  });
+  if (!evento) throw new HttpError(404, "Culto não encontrado.");
+  const vaga = await prisma.eventoVaga.findFirst({
+    where: { eventoId: evento.id, funcaoId: dados.funcaoId },
+    include: { funcao: true },
+  });
+  if (!vaga) throw new HttpError(404, "Vaga não encontrada neste culto.");
+  exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
+  const escalados = await prisma.escala.count({ where: { eventoId: evento.id, funcaoId: vaga.funcaoId } });
+  if (dados.quantidade < escalados)
+    throw new HttpError(400, `Não dá para reduzir: já há ${escalados} pessoa(s) escalada(s) como ${vaga.funcao.nome} neste culto. Remova alguém antes.`);
+  const atualizada = await prisma.eventoVaga.update({
+    where: { id: vaga.id }, data: { quantidade: dados.quantidade },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "escala", entidadeId: evento.id, acao: "ajustar_vaga",
+    detalhes: { funcaoId: vaga.funcaoId, de: vaga.quantidade, para: dados.quantidade },
+  });
+  return atualizada;
+}
+
+export async function remover(ctx: Contexto, escalaId: string) {
+  const escala = await prisma.escala.findFirst({
+    where: { id: escalaId, evento: { igrejaId: ctx.igrejaId } },
+    include: { evento: { include: { grupos: true } }, funcao: true },
+  });
+  if (!escala) throw new HttpError(404, "Escala não encontrada.");
+  exigirPodeEscalar(ctx, escala.funcao.areaId, escala.evento.grupos.map((g) => g.grupoId));
+  await prisma.escala.delete({ where: { id: escala.id } });
+  await registrarAuditoria({ usuarioId: ctx.id, entidade: "escala", entidadeId: escala.id, acao: "remover" });
+  return { id: escala.id };
+}
+
+// Confirmar/recusar: somente o próprio escalado (conforme podeResponderEscala).
+export async function responder(
+  ctx: Contexto, escalaId: string,
+  status: "PENDENTE" | "CONFIRMADO" | "RECUSADO", motivo?: string,
+) {
+  const escala = await prisma.escala.findFirst({
+    where: { id: escalaId, evento: { igrejaId: ctx.igrejaId } },
+    include: { usuario: { select: { nome: true } }, funcao: { select: { nome: true } } },
+  });
+  if (!escala) throw new HttpError(404, "Escala não encontrada.");
+  exigir(podeResponderEscala(ctx, escala), "Somente o próprio escalado pode confirmar ou recusar.");
+  const atualizada = await prisma.escala.update({
+    where: { id: escala.id },
+    data: { status, motivo: status === "RECUSADO" ? (motivo?.trim().slice(0, 500) || null) : null },
+    include: { usuario: { select: { nome: true } }, funcao: { select: { nome: true } } },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "escala", entidadeId: escala.id, acao: status.toLowerCase(),
+    detalhes: { motivo: atualizada.motivo },
+  });
+  return atualizada;
+}
+
+// ---------- Repertório do culto (louvores atribuídos ao evento, com ordem) ----------
+// Quem monta: gestor (ADMIN/PASTOR) ou líder de um dos grupos que tocam neste culto.
+
+export const podeMontarRepertorio = (ctx: Contexto, grupoIds: string[]) =>
+  podeAdministrar(ctx) || grupoIds.some((g) => ehLiderDe(ctx, g));
+
+function exigirPodeRepertorio(ctx: Contexto, grupoIds: string[]) {
+  exigir(
+    podeMontarRepertorio(ctx, grupoIds),
+    "Você não pode montar o repertório deste culto.",
+  );
+}
+
+async function eventoDoCulto(ctx: Contexto, eventoId: string) {
+  const evento = await prisma.evento.findFirst({
+    where: { id: eventoId, igrejaId: ctx.igrejaId },
+    include: { grupos: true },
+  });
+  if (!evento) throw new HttpError(404, "Culto não encontrado.");
+  exigirPodeRepertorio(ctx, evento.grupos.map((g) => g.grupoId));
+  return evento;
+}
+
+export async function adicionarMusicaAoCulto(
+  ctx: Contexto, dados: { eventoId: string; musicaId: string; tomUsado?: string },
+) {
+  const evento = await eventoDoCulto(ctx, dados.eventoId);
+  const musica = await prisma.musica.findFirst({
+    where: { id: dados.musicaId, igrejaId: ctx.igrejaId },
+    include: { grupos: { select: { grupoId: true, grupo: { select: { nome: true } } } } },
+  });
+  if (!musica) throw new HttpError(404, "Música não encontrada.");
+  if (!podeAdministrar(ctx) && musica.grupos.length > 0
+    && !musica.grupos.some((g) => g.grupoId in ctx.grupos))
+    throw new HttpError(400, `Esta música é do grupo ${musica.grupos[0].grupo.nome} e você não faz parte dele.`);
+  if (await prisma.eventoMusica.findFirst({ where: { eventoId: evento.id, musicaId: musica.id } }))
+    throw new HttpError(409, `“${musica.titulo}” já está no repertório deste culto.`);
+  const max = await prisma.eventoMusica.aggregate({
+    where: { eventoId: evento.id }, _max: { ordem: true },
+  });
+  const item = await prisma.eventoMusica.create({
+    data: {
+      eventoId: evento.id, musicaId: musica.id, ordem: (max._max.ordem ?? 0) + 1,
+      tomUsado: dados.tomUsado?.trim() || null,
+    },
+    include: { musica: { select: { id: true, titulo: true, artista: true, tomOriginal: true } } },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "evento_musica", entidadeId: item.id, acao: "adicionar",
+    detalhes: { eventoId: evento.id, musicaId: musica.id },
+  });
+  return item;
+}
+
+async function itemDoRepertorio(ctx: Contexto, eventoMusicaId: string) {
+  const item = await prisma.eventoMusica.findFirst({
+    where: { id: eventoMusicaId, evento: { igrejaId: ctx.igrejaId } },
+    include: {
+      evento: { include: { grupos: true } },
+      musica: { select: { titulo: true } },
+    },
+  });
+  if (!item) throw new HttpError(404, "Louvor não encontrado neste culto.");
+  exigirPodeRepertorio(ctx, item.evento.grupos.map((g) => g.grupoId));
+  return item;
+}
+
+// Renumera a ordem do repertório (1..n) a partir da lista dada.
+async function renumerar(tx: Prisma.TransactionClient, idsOrdenados: string[]) {
+  for (const [indice, id] of idsOrdenados.entries())
+    await tx.eventoMusica.update({ where: { id }, data: { ordem: indice + 1 } });
+}
+
+export async function removerMusicaDoCulto(ctx: Contexto, eventoMusicaId: string) {
+  const item = await itemDoRepertorio(ctx, eventoMusicaId);
+  const restantes = await prisma.eventoMusica.findMany({
+    where: { eventoId: item.eventoId, id: { not: item.id } }, orderBy: { ordem: "asc" }, select: { id: true },
+  });
+  await prisma.$transaction(async (tx) => {
+    await tx.eventoMusica.delete({ where: { id: item.id } });
+    await renumerar(tx, restantes.map((r) => r.id));
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "evento_musica", entidadeId: item.id, acao: "remover",
+    detalhes: { eventoId: item.eventoId, musicaId: item.musicaId },
+  });
+  return { id: item.id };
+}
+
+export async function moverMusicaDoCulto(
+  ctx: Contexto, eventoMusicaId: string, direcao: -1 | 1,
+) {
+  const item = await itemDoRepertorio(ctx, eventoMusicaId);
+  const lista = await prisma.eventoMusica.findMany({
+    where: { eventoId: item.eventoId }, orderBy: { ordem: "asc" }, select: { id: true },
+  });
+  const indice = lista.findIndex((x) => x.id === item.id);
+  const troca = indice + direcao;
+  if (troca < 0 || troca >= lista.length)
+    throw new HttpError(400, direcao < 0 ? "Este louvor já está primeiro na lista." : "Este louvor já está por último na lista.");
+  const ids = lista.map((x) => x.id);
+  [ids[indice], ids[troca]] = [ids[troca], ids[indice]];
+  await prisma.$transaction(async (tx) => renumerar(tx, ids));
+  await registrarAuditoria({ usuarioId: ctx.id, entidade: "evento_musica", entidadeId: item.id, acao: "mover" });
+  return { id: item.id };
+}

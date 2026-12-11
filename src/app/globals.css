@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --cor: #1e3a8a; --cor2: #4f46e5;
+  --fundo: #eef1f8; --texto: #1f2937; --superficie: #ffffff; --titulo: #1e3a8a;
+  --sombra: 0 2px 12px rgb(30 58 138 / .08);
+  color-scheme: light;
+}
+.dark {
+  --fundo: #0f1420; --texto: #e5e7eb; --superficie: #1e2433; --titulo: #a5b4fc;
+  --sombra: 0 2px 12px rgb(0 0 0 / .35);
+  color-scheme: dark;
+}
+body {
+  background: var(--fundo); color: var(--texto); min-height: 100vh;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main {
+  background: var(--superficie); border-radius: 1.25rem;
+  box-shadow: var(--sombra);
+  margin-block: 1rem; width: calc(100% - 1.5rem);
+}
+h1, h2 { color: var(--titulo); }
+::selection { background: #c7d2fe; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+  outline: 3px solid #a5b4fc; outline-offset: 1px;
+}
+input:not([type="checkbox"]), select, textarea { background: var(--superficie); color: var(--texto); }
+button, a.block { cursor: pointer; }
+/* Cabeçalho fixo com o logo/nome da igreja (vem do banco, ver layout.tsx) */
+.topo {
+  position: sticky; top: 0; z-index: 30;
+  background: linear-gradient(135deg, var(--cor), var(--cor2));
+  color: #fff; box-shadow: 0 2px 10px rgb(30 58 138 / .18);
+}
+
+/* Tema escuro: camada central sobre os utilitários já usados nas telas
+   (cartões bg-white, textos/bordas cinza, selos coloridos claros). */
+.dark main .bg-white { background-color: #252b3d; }
+.dark main .bg-gray-50 { background-color: #272f42; }
+.dark main .bg-gray-100 { background-color: #2b3348; }
+.dark main .bg-gray-200 { background-color: #38415a; }
+.dark main .border-gray-100 { border-color: #2c3448; }
+.dark main .border-gray-200 { border-color: #3a435c; }
+.dark main .border-gray-300 { border-color: #4b556e; }
+.dark main .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #2c3448; }
+.dark main .text-gray-900, .dark main .text-gray-800 { color: #f3f4f6; }
+.dark main .text-gray-700 { color: #d7dce6; }
+.dark main .text-gray-600, .dark main .text-gray-500 { color: #a7b0c2; }
+.dark main .text-\[\#1e3a8a\] { color: #a5b4fc; }
+.dark main .text-indigo-800, .dark main .text-indigo-700 { color: #a5b4fc; }
+.dark main .bg-indigo-100 { background-color: #2e2a5e; }
+.dark main .text-emerald-800, .dark main .text-emerald-700 { color: #6ee7b7; }
+.dark main .text-emerald-600 { color: #34d399; }
+.dark main .bg-emerald-100 { background-color: #064e3b; }
+.dark main .text-red-800, .dark main .text-red-700, .dark main .text-red-600 { color: #fca5a5; }
+.dark main .bg-red-100 { background-color: #5b1d24; }
+.dark main .text-amber-800, .dark main .text-amber-700 { color: #fcd34d; }
+.dark main .bg-amber-100 { background-color: #5b3a0a; }
+.dark main .text-sky-800, .dark main .text-sky-700 { color: #7dd3fc; }
+.dark main .bg-sky-100 { background-color: #0c3a5b; }
+.dark main .text-violet-800, .dark main .text-violet-700 { color: #c4b5fd; }
+.dark main .bg-violet-100 { background-color: #3b1d5e; }

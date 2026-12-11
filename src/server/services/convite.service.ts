@@ -1,0 +1,73 @@
+import { prisma } from "@/lib/prisma";
+import { env } from "@/lib/env";
+import { HttpError } from "@/server/http";
+import { registrarAuditoria } from "@/server/audit";
+import { enviarEmail } from "@/server/mail/mailer";
+import { exigir, podeAdministrar, type Contexto, type PapelGlobal } from "@/server/auth/permissoes";
+import { hashSenha, validarSenha } from "@/server/auth/password";
+import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
+
+export async function criarConvite(ctx: Contexto, emailBruto: string, papelGlobal: Exclude<PapelGlobal, "MEMBRO"> | "MEMBRO") {
+  exigir(podeAdministrar(ctx));
+  const email = emailBruto.trim().toLowerCase();
+  if (await prisma.usuario.findUnique({ where: { email } })) {
+    throw new HttpError(409, "Já existe um usuário com este e-mail.");
+  }
+
+  const token = tokenAleatorio();
+  const expiraEm = new Date(Date.now() + env().CONVITE_TTL_DIAS * 86_400_000);
+  const [, convite] = await prisma.$transaction([
+    prisma.convite.deleteMany({ where: { igrejaId: ctx.igrejaId, email, usadoEm: null } }),
+    prisma.convite.create({
+      data: { igrejaId: ctx.igrejaId, email, papelGlobal, tokenHash: sha256Hex(token), expiraEm, criadoPorId: ctx.id },
+    }),
+  ]);
+
+  const link = `${env().APP_URL}/convite/${token}`;
+  await enviarEmail({
+    to: email,
+    subject: "Convite para o Louvor & Escalas",
+    text: `Você foi convidado para o Louvor & Escalas.\n\nDefina sua senha neste link (válido até ${expiraEm.toLocaleDateString("pt-BR")}):\n${link}\n`,
+  });
+  await registrarAuditoria({ usuarioId: ctx.id, entidade: "convite", entidadeId: convite.id, acao: "criado", detalhes: { email, papelGlobal } });
+  return { id: convite.id, email, expiraEm, link };
+}
+
+async function buscarConviteValido(token: string) {
+  const c = await prisma.convite.findUnique({ where: { tokenHash: sha256Hex(token) } });
+  if (!c) throw new HttpError(404, "Convite não encontrado.");
+  if (c.usadoEm) throw new HttpError(410, "Este convite já foi utilizado.");
+  if (c.expiraEm < new Date()) throw new HttpError(410, "Este convite expirou. Peça um novo ao administrador.");
+  return c;
+}
+
+export async function consultarConvite(token: string) {
+  const c = await buscarConviteValido(token);
+  return { email: c.email, expiraEm: c.expiraEm };
+}
+
+export async function aceitarConvite(token: string, d: { nome: string; telefone?: string; senha: string }) {
+  const c = await buscarConviteValido(token);
+  const erroSenha = validarSenha(d.senha, { email: c.email, nome: d.nome });
+  if (erroSenha) throw new HttpError(400, erroSenha);
+  const senhaHash = await hashSenha(d.senha);
+
+  const usuario = await prisma.$transaction(async (tx) => {
+    const marcado = await tx.convite.updateMany({ where: { id: c.id, usadoEm: null }, data: { usadoEm: new Date() } });
+    if (marcado.count !== 1) throw new HttpError(410, "Este convite já foi utilizado.");
+    if (await tx.usuario.findUnique({ where: { email: c.email } })) throw new HttpError(409, "Já existe um usuário com este e-mail.");
+    return tx.usuario.create({
+      data: {
+        igrejaId: c.igrejaId,
+        nome: d.nome,
+        email: c.email,
+        telefone: d.telefone?.replace(/[^\d+]/g, "") || null,
+        senhaHash,
+        papelGlobal: c.papelGlobal,
+        emailVerificado: true, // o convite chegou ao e-mail dele
+      },
+    });
+  });
+  await registrarAuditoria({ usuarioId: usuario.id, entidade: "usuario", entidadeId: usuario.id, acao: "criado_por_convite" });
+  return usuario;
+}

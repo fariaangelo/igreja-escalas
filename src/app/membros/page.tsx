@@ -1,0 +1,386 @@
+"use client";
+import { useEffect, useState } from "react";
+import { fetchApi, postJson } from "@/lib/api-client";
+import SenhaInput from "@/lib/SenhaInput";
+import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, rotuloPapel, ehGestorPapel } from "@/lib/ui";
+import { IconeLapiz, IconeX, IconeCheck } from "@/lib/icones";
+
+type Usuario = {
+  id: string; nome: string; email: string; telefone: string | null;
+  papelGlobal: string; ativo: boolean; deveTrocarSenha: boolean; ultimoLogin: string | null;
+  funcoes?: { funcaoId: string }[];
+  gruposMembro?: { grupoId: string; papel: string }[];
+};
+type FuncaoCatalogo = { id: string; nome: string; areaId: string; area: { nome: string } };
+type GrupoCatalogo = { id: string; nome: string };
+type FormNovo = { nome: string; email: string; telefone: string; senha: string; senha2: string; papelGlobal: string };
+type FormEdicao = {
+  id: string; nome: string; telefone: string; papelGlobal: string; ativo: boolean;
+  funcaoIds: string[]; grupoIds: string[];
+};
+
+const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
+const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
+const fmtData = (iso: string | null) =>
+  iso ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)) : "nunca entrou";
+const iniciais = (nome: string) => {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+};
+
+
+export default function Membros() {
+  const [usuarios, setUsuarios] = useState<Usuario[]>();
+  const [catalogoFuncoes, setCatalogoFuncoes] = useState<FuncaoCatalogo[]>([]);
+  const [catalogoGrupos, setCatalogoGrupos] = useState<GrupoCatalogo[]>([]);
+  const [euId, setEuId] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState(true);
+  const [erroPagina, setErroPagina] = useState("");
+  const [modo, setModo] = useState<"direto" | "convite">("direto");
+  const [novo, setNovo] = useState<FormNovo>({ nome: "", email: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
+  const [conviteEmail, setConviteEmail] = useState("");
+  const [convitePapel, setConvitePapel] = useState("MEMBRO");
+  const [linkConvite, setLinkConvite] = useState("");
+  const [editando, setEditando] = useState<FormEdicao>();
+  const [tempGerada, setTempGerada] = useState<{ id: string; nome: string; senha: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function carregar() {
+    const r = await fetchApi("/api/usuarios");
+    if (r.status === 401) return void (window.location.href = "/login");
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      setUsuarios(j.usuarios);
+      setEuId(j.euId);
+      setCatalogoFuncoes(j.funcoes ?? []);
+      setCatalogoGrupos(j.grupos ?? []);
+    } else setErroPagina(j.erro ?? "Não foi possível carregar os membros.");
+  }
+  useEffect(() => { carregar(); }, []);
+
+  function falhar(texto: string) { setOk(false); setMsg(texto); }
+  function salvarMsg(texto: string) { setOk(true); setMsg(texto); }
+
+  async function cadastrarDireto() {
+    if (novo.nome.trim().length < 2) return falhar("Informe o nome do membro.");
+    if (!novo.email.includes("@")) return falhar("Informe um e-mail válido.");
+    if (novo.senha !== novo.senha2) return falhar("As senhas não conferem.");
+    setEnviando(true);
+    try {
+      const r = await postJson("/api/usuarios", {
+        nome: novo.nome.trim(), email: novo.email.trim(), telefone: novo.telefone.trim() || undefined,
+        senha: novo.senha, papelGlobal: novo.papelGlobal,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível cadastrar.");
+      salvarMsg(`Membro "${j.nome}" cadastrado. Entregue a senha a ele (ele pode trocá-la depois em “Esqueci minha senha”).`);
+      setNovo({ nome: "", email: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
+      await carregar();
+    } finally { setEnviando(false); }
+  }
+
+  async function enviarConvite() {
+    if (!conviteEmail.includes("@")) return falhar("Informe o e-mail da pessoa.");
+    setEnviando(true);
+    setLinkConvite("");
+    try {
+      const r = await postJson("/api/convites", { email: conviteEmail.trim(), papelGlobal: convitePapel });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível enviar o convite.");
+      salvarMsg("Convite criado. Copie o link abaixo e envie à pessoa (WhatsApp, e-mail etc.) — ela define a própria senha ao abrir.");
+      setLinkConvite(j.link ?? "");
+      await carregar();
+    } finally { setEnviando(false); }
+  }
+
+  async function salvarEdicao() {
+    if (!editando) return;
+    const r = await fetchApi(`/api/usuarios/${editando.id}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nome: editando.nome.trim(), telefone: editando.telefone.trim() || null,
+        papelGlobal: editando.papelGlobal, ativo: editando.ativo,
+        funcaoIds: editando.funcaoIds, grupoIds: editando.grupoIds,
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível salvar.");
+    salvarMsg("Membro atualizado.");
+    setEditando(undefined);
+    await carregar();
+  }
+
+  async function alternarAtivo(u: Usuario) {
+    const acao = u.ativo ? "desativar" : "ativar";
+    if (!window.confirm(`${acao.charAt(0).toUpperCase() + acao.slice(1)} ${u.nome}? ${u.ativo ? "Ele não conseguirá mais entrar no app." : "Ele voltará a conseguir entrar."}`)) return;
+    const r = await fetchApi(`/api/usuarios/${u.id}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ativo: !u.ativo }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return falhar(j.erro || "Não foi possível atualizar.");
+    salvarMsg(`Membro ${u.ativo ? "desativado" : "ativado"}.`);
+    await carregar();
+  }
+
+  async function gerarSenhaTemporaria(u: Usuario) {
+    if (!window.confirm(`Gerar uma senha temporária para ${u.nome}? A senha atual dele deixa de valer e ele terá de trocá-la no primeiro login.`)) return;
+    const r = await fetchApi(`/api/usuarios/${u.id}/senha-temporaria`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível gerar a senha temporária.");
+    setTempGerada({ id: u.id, nome: u.nome, senha: j.senhaTemporaria });
+    salvarMsg("Senha temporária gerada abaixo — copie e entregue à pessoa.");
+    await carregar();
+  }
+
+  const botaoModo = (valor: "direto" | "convite", texto: string) => (
+    <button className={`rounded-md px-4 py-1.5 font-semibold ${modo === valor ? "bg-indigo-700 text-white" : "text-gray-700"}`}
+      onClick={() => setModo(valor)} aria-pressed={modo === valor}>{texto}</button>
+  );
+  const alternar = (ids: string[], id: string, marcado: boolean) =>
+    marcado ? [...ids, id] : ids.filter((x) => x !== id);
+  const areasDoCatalogo = [...new Map(catalogoFuncoes.map((f) => [f.area.nome, f])).keys()];
+
+  return (
+    <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
+      <h1 className="text-2xl font-bold text-[#1e3a8a]">Membros (contas de acesso)</h1>
+      <p className="text-gray-600">
+        Cadastre aqui as <strong>pessoas que entram no aplicativo</strong> (login). As funções e os grupos
+        de cada pessoa são marcados ao <strong>editar</strong> o membro (lápis) — pode marcar várias funções
+        (ex.: cantar no louvor e servir na Santa Ceia em dias diferentes).
+      </p>
+      {erroPagina && !usuarios && <p role="alert" className={avisoErro}>{erroPagina}</p>}
+      {msg && <p role={ok ? "status" : "alert"} className={ok ? avisoOk : avisoErro}>{msg}</p>}
+
+      {usuarios && (
+        <>
+          <section className={`${cartao} space-y-4`}>
+            <h2 className={tituloSecao}>Cadastrar membro</h2>
+            <div className="inline-flex rounded-lg border border-gray-300 bg-gray-50 p-1" role="tablist" aria-label="Forma de cadastro">
+              {botaoModo("direto", "Criar com senha")}
+              {botaoModo("convite", "Convidar por e-mail")}
+            </div>
+
+            {modo === "direto" ? (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={rotulo} htmlFor="m-nome">Nome completo</label>
+                    <input id="m-nome" className={campo} autoComplete="off" placeholder="Ex.: Maria Silva"
+                      value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="m-email">E-mail (será o login)</label>
+                    <input id="m-email" className={campo} type="email" autoComplete="off" placeholder="maria@exemplo.com"
+                      value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="m-tel">Telefone (opcional)</label>
+                    <input id="m-tel" className={campo} type="tel" placeholder="(00) 00000-0000"
+                      value={novo.telefone} onChange={(e) => setNovo({ ...novo, telefone: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="m-papel">Tipo de acesso</label>
+                    <select id="m-papel" className={campo} value={novo.papelGlobal}
+                      onChange={(e) => setNovo({ ...novo, papelGlobal: e.target.value })}>
+                      <option value="MEMBRO">Membro (usa escalas e confirma presença)</option>
+                      <option value="ADMIN">Administrador (configurações, membros e escalas)</option>
+                      <option value="PASTOR">Pastor (todos os acessos, como administrador)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="m-senha">Senha inicial</label>
+                    <SenhaInput id="m-senha" autoComplete="new-password" placeholder="Mínimo 8 caracteres"
+                      value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="m-senha2">Repita a senha</label>
+                    <SenhaInput id="m-senha2" autoComplete="new-password" placeholder="Repita a senha"
+                      value={novo.senha2} onChange={(e) => setNovo({ ...novo, senha2: e.target.value })}
+                      onKeyDown={(e) => e.key === "Enter" && void cadastrarDireto()} />
+                  </div>
+                </div>
+                <button className={botao} disabled={enviando} onClick={() => void cadastrarDireto()}>
+                  {enviando ? "Cadastrando…" : "Cadastrar membro"}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={rotulo} htmlFor="c-email">E-mail da pessoa</label>
+                    <input id="c-email" className={campo} type="email" placeholder="pessoa@exemplo.com"
+                      value={conviteEmail} onChange={(e) => setConviteEmail(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="c-papel">Tipo de acesso</label>
+                    <select id="c-papel" className={campo} value={convitePapel} onChange={(e) => setConvitePapel(e.target.value)}>
+                      <option value="MEMBRO">Membro</option>
+                      <option value="ADMIN">Administrador</option>
+                      <option value="PASTOR">Pastor</option>
+                    </select>
+                  </div>
+                </div>
+                <button className={botao} disabled={enviando} onClick={() => void enviarConvite()}>
+                  {enviando ? "Gerando convite…" : "Gerar convite"}
+                </button>
+                {linkConvite && (
+                  <div className="space-y-2">
+                    <label className={rotulo} htmlFor="c-link">Link do convite (válido por 7 dias) — copie e envie:</label>
+                    <div className="flex gap-2">
+                      <input id="c-link" className={campo} readOnly value={linkConvite} onFocus={(e) => e.target.select()} />
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkConvite); salvarMsg("Link copiado."); }}>
+                        Copiar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h2 className={tituloSecao}>Membros cadastrados ({usuarios.length})</h2>
+            <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white px-3 shadow-sm">
+              {usuarios.map((u) => {
+                const meta = [
+                  u.email,
+                  `último acesso ${fmtData(u.ultimoLogin)}`,
+                  ...(u.funcoes?.length ? [`${u.funcoes.length} função(ões)`] : []),
+                  ...(u.gruposMembro?.length ? [`${u.gruposMembro.length} grupo(s)`] : []),
+                ].join(" · ");
+                return (
+                  <li key={u.id} className="py-2">
+                    {editando?.id === u.id ? (
+                      <div className="space-y-3 pt-1 pb-2">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className={rotulo} htmlFor={`e-nome-${u.id}`}>Nome</label>
+                            <input id={`e-nome-${u.id}`} className={campo} value={editando.nome}
+                              onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
+                          </div>
+                          <div>
+                            <label className={rotulo} htmlFor={`e-tel-${u.id}`}>Telefone</label>
+                            <input id={`e-tel-${u.id}`} className={campo} type="tel" value={editando.telefone}
+                              onChange={(e) => setEditando({ ...editando, telefone: e.target.value })} />
+                          </div>
+                          <div>
+                            <label className={rotulo} htmlFor={`e-papel-${u.id}`}>Tipo de acesso</label>
+                            <select id={`e-papel-${u.id}`} className={campo} value={editando.papelGlobal}
+                              onChange={(e) => setEditando({ ...editando, papelGlobal: e.target.value })}>
+                              <option value="MEMBRO">Membro</option>
+                              <option value="ADMIN">Administrador</option>
+                              <option value="PASTOR">Pastor</option>
+                            </select>
+                          </div>
+                          <label className="flex items-end gap-2 pb-2 font-medium">
+                            <input type="checkbox" className="h-5 w-5" checked={editando.ativo}
+                              onChange={(e) => setEditando({ ...editando, ativo: e.target.checked })} />
+                            Acesso ativo
+                          </label>
+                        </div>
+                        <p className="text-sm text-gray-500">E-mail de login: {u.email} (não é alterado aqui)</p>
+
+                        <fieldset>
+                          <legend className="font-semibold">Funções (pode marcar várias)</legend>
+                          <p className="text-sm text-gray-600">Ex.: cantar no louvor num dia e servir na Santa Ceia no outro.</p>
+                          {areasDoCatalogo.map((areaNome) => (
+                            <div key={areaNome} className="mt-2">
+                              <h4 className="text-sm font-semibold text-gray-700">{areaNome}</h4>
+                              <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                                {catalogoFuncoes.filter((f) => f.area.nome === areaNome).map((f) => (
+                                  <label key={f.id} className="flex items-center gap-2">
+                                    <input type="checkbox" className="h-4 w-4" checked={editando.funcaoIds.includes(f.id)}
+                                      onChange={(e) => setEditando({ ...editando, funcaoIds: alternar(editando.funcaoIds, f.id, e.target.checked) })} />
+                                    {f.nome}
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                          {catalogoFuncoes.length === 0 && <p className="text-sm text-gray-500">Nenhuma função cadastrada ainda.</p>}
+                        </fieldset>
+
+                        <fieldset>
+                          <legend className="font-semibold">Grupos (pode marcar vários)</legend>
+                          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                            {catalogoGrupos.map((g) => (
+                              <label key={g.id} className="flex items-center gap-2">
+                                <input type="checkbox" className="h-4 w-4" checked={editando.grupoIds.includes(g.id)}
+                                  onChange={(e) => setEditando({ ...editando, grupoIds: alternar(editando.grupoIds, g.id, e.target.checked) })} />
+                                {g.nome}
+                              </label>
+                            ))}
+                            {catalogoGrupos.length === 0 && <span className="text-sm text-gray-500">Nenhum grupo cadastrado.</span>}
+                          </div>
+                        </fieldset>
+
+                        <div className="space-y-2 border-t border-gray-100 pt-3">
+                          <p className="font-semibold">Senha temporária (primeiro acesso)</p>
+                          <p className="text-sm text-gray-600">
+                            Gera uma senha nova para esta pessoa. Ela terá de trocá-la obrigatoriamente
+                            no primeiro login. Use para membros antigos ou de teste que nunca entraram.
+                          </p>
+                          <button className={botaoSecundario} onClick={() => void gerarSenhaTemporaria(u)}>
+                            Gerar senha temporária
+                          </button>
+                          {tempGerada?.id === u.id && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                              <span className="font-mono font-bold">{tempGerada.senha}</span>
+                              <button className={botaoSecundario}
+                                onClick={() => { void navigator.clipboard?.writeText(tempGerada.senha); salvarMsg("Senha temporária copiada."); }}>
+                                Copiar
+                              </button>
+                              <span className="text-sm text-amber-800">Entregue à pessoa e apague esta tela.</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex gap-2">
+                          <button className={botao} onClick={() => void salvarEdicao()}>Salvar</button>
+                          <button className={botaoSecundario} onClick={() => { setEditando(undefined); setTempGerada(null); }}>Cancelar</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-800" aria-hidden>
+                          {iniciais(u.nome)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">
+                            {u.nome}
+                            {u.id === euId && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>você</span>}
+                            <span className={`${selo} ml-2 ${u.papelGlobal === "PASTOR" ? "bg-violet-100 text-violet-800" : ehGestorPapel(u.papelGlobal) ? "bg-indigo-100 text-indigo-800" : "bg-gray-200 text-gray-700"}`}>
+                              {rotuloPapel(u.papelGlobal)}
+                            </span>
+                            {u.deveTrocarSenha && <span className={`${selo} ml-1 bg-amber-100 text-amber-800`}>senha temporária</span>}
+                            {!u.ativo && <span className={`${selo} ml-1 bg-red-100 text-red-800`}>inativo</span>}
+                          </p>
+                          <p className="truncate text-sm text-gray-500">{meta}</p>
+                        </div>
+                        <div className="flex shrink-0 gap-1.5">
+                          <button className={iconeBtn} title="Editar" aria-label={`Editar ${u.nome}`}
+                            onClick={() => { setTempGerada(null); setEditando({ id: u.id, nome: u.nome, telefone: u.telefone ?? "", papelGlobal: u.papelGlobal, ativo: u.ativo, funcaoIds: (u.funcoes ?? []).map((f) => f.funcaoId), grupoIds: (u.gruposMembro ?? []).map((g) => g.grupoId) }); }}>
+                            <IconeLapiz />
+                          </button>
+                          <button
+                            className={`${iconeBtn} ${u.ativo ? "text-red-600 hover:bg-red-50" : "text-emerald-600 hover:bg-emerald-50"}`}
+                            title={u.ativo ? "Desativar acesso" : "Ativar acesso"}
+                            aria-label={`${u.ativo ? "Desativar" : "Ativar"} ${u.nome}`}
+                            onClick={() => void alternarAtivo(u)}>
+                            {u.ativo ? <IconeX /> : <IconeCheck />}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
