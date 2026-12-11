@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   reactStrictMode: true,
-  // Deploy em subcaminho (ex.: https://dominio/escala): definir NEXT_PUBLIC_BASE_PATH=/escala no build.
-  ...(process.env.NEXT_PUBLIC_BASE_PATH ? { basePath: process.env.NEXT_PUBLIC_BASE_PATH } : {}),
+  // Deploy em subcaminho (ex.: https://dominio/escala): o proxy (Coolify/Traefik)
+  // faz StripPrefix de /escala e entrega na raiz ao app — por isso o basePath do Next
+  // fica desligado e quem carrega o prefixo nos links/fetch é o NEXT_PUBLIC_BASE_PATH.
+  // (NEXT_BASE_PATH só existe para um deploy sem strip de prefixo; não usar no Coolify.)
+  ...(process.env.NEXT_BASE_PATH ? { basePath: process.env.NEXT_BASE_PATH } : {}),
   experimental: {
     // Volta/avanço entre telas fica instantâneo por 30s (depois revalida sozinho),
     // em vez de recarregar os dados da página em toda navegação.
