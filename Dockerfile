@@ -7,6 +7,9 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Subcaminho do deploy (ex.: /escala em https://dominio/escala); vazio = raiz do domínio.
+ARG NEXT_PUBLIC_BASE_PATH=""
+ENV NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH
 RUN npx prisma generate && npm run build
 
 FROM node:22-alpine AS run

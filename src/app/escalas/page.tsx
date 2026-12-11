@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
-import { botao, botaoSecundario, cartao, selo, iconeBtn } from "@/lib/ui";
+import { botao, botaoSecundario, cartao, selo, iconeBtn, comBase } from "@/lib/ui";
 import { IconeBaixo, IconeCima, IconeX } from "@/lib/icones";
 
 type Escala = {
@@ -45,7 +45,7 @@ export default function Escalas() {
   const carregar = useCallback(async () => {
     if (!mes) return;
     const r = await fetchApi(`/api/escalas?mes=${mes}`);
-    if (r.status === 401) return void (window.location.href = "/login");
+    if (r.status === 401) return void (window.location.href = comBase("/login"));
     if (r.ok) setDados(await r.json());
     else { setOk(false); setMsg("Não foi possível carregar a escala."); }
   }, [mes]);
@@ -239,7 +239,7 @@ export default function Escalas() {
                   <li key={item.id} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2">
                     <span className="w-6 shrink-0 font-bold text-gray-500">{idx + 1}.</span>
                     <span className="min-w-0 flex-1">
-                      <a href={`/musicas/${item.musica.id}`} className="font-semibold text-indigo-800 hover:underline">
+                      <a href={comBase(`/musicas/${item.musica.id}`)} className="font-semibold text-indigo-800 hover:underline">
                         {item.musica.titulo}
                       </a>
                       {item.musica.artista && <span className="text-gray-600"> · {item.musica.artista}</span>}

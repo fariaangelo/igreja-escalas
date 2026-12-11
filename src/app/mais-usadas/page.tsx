@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi } from "@/lib/api-client";
-import { campo, rotulo, cartao, selo } from "@/lib/ui";
+import { campo, rotulo, cartao, selo, comBase } from "@/lib/ui";
 
 type Musica = {
   id: string; titulo: string; artista: string | null; tomOriginal: string | null; bpm: number | null;
@@ -19,7 +19,7 @@ export default function MaisUsadas() {
 
   useEffect(() => {
     fetchApi(`/api/musicas/mais-usadas?limite=${limite}`).then(async (r) => {
-      if (r.status === 401) return void (window.location.href = "/login");
+      if (r.status === 401) return void (window.location.href = comBase("/login"));
       const j = await r.json().catch(() => ({}));
       if (r.ok) setMusicas(j.musicas ?? []);
       else setErro(j.erro ?? "Não foi possível carregar.");
@@ -55,7 +55,7 @@ export default function MaisUsadas() {
       <ol className="space-y-2">
         {musicas?.map((m, i) => (
           <li key={m.id}>
-            <a href={`/musicas/${m.id}`}
+            <a href={comBase(`/musicas/${m.id}`)}
               className={`${cartao} flex items-center gap-3 transition hover:border-indigo-300 hover:shadow-md`}>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-base font-bold text-indigo-800">
                 {i + 1}

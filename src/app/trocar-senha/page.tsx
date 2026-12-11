@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao, cartao } from "@/lib/ui";
+import { campo, rotulo, botao, cartao, comBase } from "@/lib/ui";
 
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
 
@@ -22,7 +22,7 @@ export default function TrocarSenha() {
     setEnviando(true);
     try {
       const r = await postJson("/api/auth/trocar-senha", { senhaAtual: atual, novaSenha: nova });
-      if (r.ok) window.location.href = "/";
+      if (r.ok) window.location.href = comBase("/");
       else {
         const j = await r.json().catch(() => ({}));
         setErro(j.erro ?? "Não foi possível trocar a senha.");

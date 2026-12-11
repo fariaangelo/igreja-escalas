@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao } from "@/lib/ui";
+import { campo, rotulo, botao, comBase } from "@/lib/ui";
 
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
 const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
@@ -18,7 +18,7 @@ export default function Login() {
     const r = await postJson("/api/auth/login", { email, senha });
     if (r.ok) {
       const j = await r.json().catch(() => ({}));
-      window.location.href = j.usuario?.deveTrocarSenha ? "/trocar-senha" : "/";
+      window.location.href = comBase(j.usuario?.deveTrocarSenha ? "/trocar-senha" : "/");
     } else setErro((await r.json()).erro ?? "Não foi possível entrar.");
   }
 
@@ -49,7 +49,7 @@ export default function Login() {
       <button onClick={() => void esqueci()} className="w-full p-2 font-semibold text-indigo-700 underline">Esqueci minha senha</button>
       <p className="text-center text-sm text-gray-600">
         Primeiro acesso da sua igreja?{" "}
-        <a className="font-semibold text-indigo-700 underline" href="/setup">Cadastrar igreja</a>
+        <a className="font-semibold text-indigo-700 underline" href={comBase("/setup")}>Cadastrar igreja</a>
       </p>
     </main>
   );

@@ -17,8 +17,9 @@ export async function gravarSessao(access: string, refresh: string, req?: Reques
   const secure = viaHttps || env().APP_URL.startsWith("https://");
   const base = { httpOnly: true, secure, sameSite: "lax" as const };
   c.set(ACCESS, access, { ...base, path: "/", maxAge: env().ACCESS_TOKEN_TTL_MIN * 60 });
-  // O refresh só viaja para as rotas de autenticação.
-  c.set(REFRESH, refresh, { ...base, path: "/api/auth", maxAge: env().REFRESH_TOKEN_TTL_DAYS * 86400 });
+  // O refresh só viaja para as rotas de autenticação (respeitando o subcaminho do deploy).
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  c.set(REFRESH, refresh, { ...base, path: `${basePath}/api/auth`, maxAge: env().REFRESH_TOKEN_TTL_DAYS * 86400 });
 }
 
 export async function limparSessao(): Promise<void> {

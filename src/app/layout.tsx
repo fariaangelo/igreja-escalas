@@ -1,4 +1,5 @@
 import "./globals.css";
+import { comBase } from "@/lib/ui";
 import { prisma } from "@/lib/prisma";
 import MenuPrincipal from "./MenuPrincipal";
 
@@ -26,10 +27,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('tema');if(t==='escuro'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}` }} />
         <header className="topo">
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
-            <a href="/" className="flex min-w-0 items-center gap-3 font-bold">
+            <a href={comBase("/")} className="flex min-w-0 items-center gap-3 font-bold">
               {igreja?.temLogo && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src="/api/logo" alt="" className="h-12 w-auto max-w-44 shrink-0 rounded-xl bg-white p-1 object-contain" />
+                <img src={comBase("/api/logo")} alt="" className="h-12 w-auto max-w-44 shrink-0 rounded-xl bg-white p-1 object-contain" />
               )}
               <span className="truncate">{igreja?.nome ?? nome}</span>
             </a>

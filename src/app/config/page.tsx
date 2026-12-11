@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
-import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, comBase } from "@/lib/ui";
 import { IconeLapiz, IconeX } from "@/lib/icones";
 import Logo from "./Logo";
 
@@ -40,7 +40,7 @@ export default function Config() {
 
   async function carregar() {
     const r = await fetchApi("/api/config");
-    if (r.status === 401) return void (window.location.href = "/login");
+    if (r.status === 401) return void (window.location.href = comBase("/login"));
     const j = await r.json().catch(() => ({}));
     if (r.ok) setDados(j);
     else { setOk(false); setMsg(j.erro ?? "Não foi possível carregar."); }
@@ -119,17 +119,17 @@ export default function Config() {
       <h1 className="text-2xl font-bold text-[#1e3a8a]">Configurações</h1>
       {msg && <p role="status" className={ok ? avisoOk : avisoErro}>{msg}</p>}
       <nav className="flex flex-wrap gap-2" aria-label="Configurações rápidas">
-        <a href="/config/regras" className={botaoSecundario}>Regras de escala (fixo/rodízio)</a>
-        {gestor && <a href="/membros" className={botaoSecundario}>Membros (contas de acesso)</a>}
-        <a href="/indisponibilidades" className={botaoSecundario}>Indisponibilidades</a>
-        <a href="/escalas" className={botaoSecundario}>Ver escalas</a>
+        <a href={comBase("/config/regras")} className={botaoSecundario}>Regras de escala (fixo/rodízio)</a>
+        {gestor && <a href={comBase("/membros")} className={botaoSecundario}>Membros (contas de acesso)</a>}
+        <a href={comBase("/indisponibilidades")} className={botaoSecundario}>Indisponibilidades</a>
+        <a href={comBase("/escalas")} className={botaoSecundario}>Ver escalas</a>
       </nav>
       {gestor && (
       <section className={`${cartao} space-y-3`}>
         <h2 className={tituloSecao}>Dados da igreja</h2>
         <p className="text-sm text-gray-600">
           Nome e logomarca exibidos no topo do aplicativo. Uma instalação nova cadastra a igreja
-          pela tela de primeiro acesso (<a href="/setup" className="font-semibold text-indigo-700 underline">/setup</a>).
+          pela tela de primeiro acesso (<a href={comBase("/setup")} className="font-semibold text-indigo-700 underline">/setup</a>).
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-56 flex-1">

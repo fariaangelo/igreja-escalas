@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
-import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo, comBase } from "@/lib/ui";
 
 type Area = { id: string; nome: string; funcoes: { id: string; nome: string }[] };
 type Culto = { id: string; nome: string; diaSemana: number; hora: string };
@@ -40,7 +40,7 @@ export default function Regras() {
 
   async function carregar() {
     const r = await fetchApi("/api/config");
-    if (r.status === 401) return void (window.location.href = "/login");
+    if (r.status === 401) return void (window.location.href = comBase("/login"));
     const j = await r.json().catch(() => ({}));
     if (r.ok) setDados(j);
     else { setOk(false); setMsg(j.erro ?? "Não foi possível carregar."); }
@@ -222,7 +222,7 @@ export default function Regras() {
             {candidatos.length === 0 && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
                 Nenhuma pessoa ativa com esta função. Atribua a função em{" "}
-                <a href="/config" className="font-semibold underline">Configurações → Pessoas × funções</a>.
+                <a href={comBase("/config")} className="font-semibold underline">Configurações → Pessoas × funções</a>.
               </p>
             )}
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">

@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { postJson } from "@/lib/api-client";
+import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao, cartao } from "@/lib/ui";
+import { campo, rotulo, botao, cartao, comBase } from "@/lib/ui";
 
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
 const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
@@ -21,7 +21,7 @@ export default function Setup() {
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    fetch("/api/setup")
+    fetchApi("/api/setup")
       .then(async (r) => {
         if (!r.ok) throw new Error();
         const j = await r.json();
@@ -38,7 +38,7 @@ export default function Setup() {
     if (senha !== senha2) return setMsg("As senhas não conferem.");
     setEnviando(true);
     try {
-      const r = await fetch("/api/setup", {
+      const r = await fetchApi("/api/setup", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ igrejaNome: igrejaNome.trim(), nomeAdmin: nomeAdmin.trim(), email: email.trim(), senha }),
       });
@@ -49,7 +49,7 @@ export default function Setup() {
       }
       // Cadastrado: entra direto como administrador.
       const login = await postJson("/api/auth/login", { email: email.trim(), senha });
-      if (login.ok) window.location.href = "/";
+      if (login.ok) window.location.href = comBase("/");
       else {
         setOk(true);
         setMsg("Igreja cadastrada com sucesso. Faça login para continuar.");
@@ -69,13 +69,13 @@ export default function Setup() {
       {estado === "erro" && (
         <p className={cartao}>
           Não foi possível verificar esta instalação agora. Se a sua igreja já foi cadastrada,{" "}
-          <a className="font-semibold text-indigo-700 underline" href="/login">faça login</a>.
+          <a className="font-semibold text-indigo-700 underline" href={comBase("/login")}>faça login</a>.
         </p>
       )}
       {estado === "ja-existe" && (
         <p className={cartao}>
           Esta instalação já tem uma igreja cadastrada.{" "}
-          <a className="font-semibold text-indigo-700 underline" href="/login">Faça login</a> para continuar;
+          <a className="font-semibold text-indigo-700 underline" href={comBase("/login")}>Faça login</a> para continuar;
           o nome e a logomarca podem ser ajustados em Configurações.
         </p>
       )}
@@ -117,7 +117,7 @@ export default function Setup() {
             {enviando ? "Cadastrando…" : "Cadastrar igreja e entrar"}
           </button>
           <p className="text-center text-sm text-gray-600">
-            Já tem conta? <a className="font-semibold text-indigo-700 underline" href="/login">Entrar</a>
+            Já tem conta? <a className="font-semibold text-indigo-700 underline" href={comBase("/login")}>Entrar</a>
           </p>
         </>
       )}

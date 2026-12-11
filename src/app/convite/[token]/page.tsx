@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { postJson } from "@/lib/api-client";
+import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao } from "@/lib/ui";
+import { campo, rotulo, botao, comBase } from "@/lib/ui";
 
 export default function Convite() {
   const { token } = useParams<{ token: string }>();
@@ -15,7 +15,7 @@ export default function Convite() {
   const [senha2, setSenha2] = useState("");
 
   useEffect(() => {
-    fetch(`/api/convites/${token}`).then(async (r) => {
+    fetchApi(`/api/convites/${token}`).then(async (r) => {
       const j = await r.json();
       if (r.ok) setEmail(j.email);
       else setErro(j.erro);
@@ -26,7 +26,7 @@ export default function Convite() {
     setErro("");
     if (senha !== senha2) return setErro("As senhas não conferem.");
     const r = await postJson(`/api/convites/${token}/aceitar`, { nome, telefone: telefone || undefined, senha });
-    if (r.ok) window.location.href = "/";
+    if (r.ok) window.location.href = comBase("/");
     else {
       const j = await r.json();
       setErro(j.erro === "Dados inválidos" ? "Confira nome e senha." : j.erro);

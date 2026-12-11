@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, rotuloPapel, ehGestorPapel } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
 import { IconeLapiz, IconeX, IconeCheck } from "@/lib/icones";
 
 type Usuario = {
@@ -48,7 +48,7 @@ export default function Membros() {
 
   async function carregar() {
     const r = await fetchApi("/api/usuarios");
-    if (r.status === 401) return void (window.location.href = "/login");
+    if (r.status === 401) return void (window.location.href = comBase("/login"));
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
       setUsuarios(j.usuarios);

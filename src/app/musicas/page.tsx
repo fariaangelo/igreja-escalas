@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { parseArquivoMusica } from "@/lib/importar-musica";
-import { campo, rotulo, botao, botaoSecundario, cartao } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, cartao, comBase } from "@/lib/ui";
 
 type Item = {
   id: string; titulo: string; artista: string | null; tomOriginal: string | null;
@@ -24,7 +24,7 @@ export default function Musicas() {
   useEffect(() => {
     const t = setTimeout(async () => {
       const r = await fetchApi(`/api/musicas?busca=${encodeURIComponent(busca)}&arquivadas=${arquivadas ? 1 : 0}`);
-      if (r.status === 401) return void (window.location.href = "/login");
+      if (r.status === 401) return void (window.location.href = comBase("/login"));
       if (r.ok) setDados(await r.json());
       else setErro("Não foi possível carregar. Atualize a página.");
     }, 300);
@@ -81,9 +81,9 @@ export default function Musicas() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Músicas</h1>
         <div className="flex gap-2">
-          <a href="/mais-usadas" className={`${botaoSecundario} inline-block`}>Mais utilizadas</a>
+          <a href={comBase("/mais-usadas")} className={`${botaoSecundario} inline-block`}>Mais utilizadas</a>
           {dados?.podeEditar && (
-            <a href="/musicas/nova" className={`${botao} inline-block`}>Nova música</a>
+            <a href={comBase("/musicas/nova")} className={`${botao} inline-block`}>Nova música</a>
           )}
         </div>
       </div>
@@ -149,7 +149,7 @@ export default function Musicas() {
       <ul className="space-y-2">
         {(busca || arquivadas) && dados?.musicas.map((m) => (
           <li key={m.id}>
-            <a href={`/musicas/${m.id}`}
+            <a href={comBase(`/musicas/${m.id}`)}
               className={`${cartao} flex items-center justify-between gap-3 transition hover:border-indigo-300 hover:shadow-md`}>
               <span>
                 <strong className="block">{m.titulo}</strong>

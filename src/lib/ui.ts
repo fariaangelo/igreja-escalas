@@ -1,3 +1,8 @@
+// Base do deploy: "" na raiz ou "/escala" quando o app vive num subcaminho do domínio
+// (definida no build via NEXT_PUBLIC_BASE_PATH). Use comBase() em links/redirects do navegador.
+export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+export const comBase = (caminho: string) => `${BASE_PATH}${caminho}`;
+
 // Classes reutilizáveis das telas (Etapa visual — antes cada página repetia as suas).
 export const campo = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base shadow-sm focus:border-indigo-400";
 export const rotulo = "block text-sm font-semibold text-gray-700";

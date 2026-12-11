@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
-import { botao, botaoSecundario, cartao, selo, rotuloPapel, ehGestorPapel } from "@/lib/ui";
+import { botao, botaoSecundario, cartao, selo, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
 
 type Usuario = {
   nome: string; email: string; papelGlobal: string; deveTrocarSenha?: boolean;
@@ -13,8 +13,8 @@ export default function Home() {
 
   useEffect(() => {
     // Instalação nova (nenhuma igreja cadastrada): direto para o cadastro da igreja.
-    fetch("/api/setup").then(async (r) => {
-      if (r.ok && (await r.json()).precisaSetup) window.location.href = "/setup";
+    fetchApi("/api/setup").then(async (r) => {
+      if (r.ok && (await r.json()).precisaSetup) window.location.href = comBase("/setup");
     }).catch(() => {});
     fetchApi("/api/auth/me").then(async (r) => setUsuario(r.ok ? (await r.json()).usuario : null));
   }, []);
@@ -49,10 +49,10 @@ export default function Home() {
       {usuario === null && (
         <section className="space-y-3">
           <p>Entre com sua conta para ver suas escalas e confirmar presença nos cultos.</p>
-          <a className={`${botao} inline-block w-full text-center sm:w-auto`} href="/login">Entrar</a>
+          <a className={`${botao} inline-block w-full text-center sm:w-auto`} href={comBase("/login")}>Entrar</a>
           <p className="text-sm text-gray-600">
             Primeira vez nesta instalação?{" "}
-            <a className="font-semibold text-indigo-700 underline" href="/setup">Cadastrar a igreja</a>
+            <a className="font-semibold text-indigo-700 underline" href={comBase("/setup")}>Cadastrar a igreja</a>
           </p>
         </section>
       )}
@@ -67,12 +67,12 @@ export default function Home() {
           {usuario.deveTrocarSenha && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 font-semibold text-amber-800">
               Você ainda está com a senha temporária.{" "}
-              <a className="underline" href="/trocar-senha">Trocar minha senha</a>
+              <a className="underline" href={comBase("/trocar-senha")}>Trocar minha senha</a>
             </p>
           )}
           <nav className="grid gap-3 sm:grid-cols-2" aria-label="Menu principal">
             {itens.map((i) => (
-              <a key={i.href} href={i.href}
+              <a key={i.href} href={comBase(i.href)}
                 className={`${cartao} group block transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md`}>
                 <span className="flex items-center justify-between font-bold text-[#1e3a8a]">
                   {i.titulo} <span aria-hidden className="transition group-hover:translate-x-1">→</span>

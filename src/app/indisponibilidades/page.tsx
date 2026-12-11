@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
-import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo, comBase } from "@/lib/ui";
 
 type Periodo = {
   id: string; usuarioId: string; dataInicio: string; dataFim: string; motivo: string | null;
@@ -26,7 +26,7 @@ export default function Indisponibilidades() {
 
   async function carregar() {
     const r = await fetchApi("/api/indisponibilidades");
-    if (r.status === 401) return void (window.location.href = "/login");
+    if (r.status === 401) return void (window.location.href = comBase("/login"));
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
       setDados(j);

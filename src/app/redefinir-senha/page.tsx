@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao } from "@/lib/ui";
+import { campo, rotulo, botao, comBase } from "@/lib/ui";
 
 export default function RedefinirSenha() {
   const token = useSearchParams().get("token") ?? "";
@@ -25,7 +25,7 @@ export default function RedefinirSenha() {
       <h1 className="text-2xl font-bold">Nova senha</h1>
       {ok ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">
-          Senha alterada. <a className="text-indigo-700 underline" href="/login">Entrar</a>
+          Senha alterada. <a className="text-indigo-700 underline" href={comBase("/login")}>Entrar</a>
         </p>
       ) : (
         <>

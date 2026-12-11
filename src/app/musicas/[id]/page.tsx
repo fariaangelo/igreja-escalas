@@ -1,7 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { fetchApi } from "@/lib/api-client";
-import { campo, rotulo, botao, botaoSecundario, selo } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, selo, comBase } from "@/lib/ui";
 
 const CAMPOS = [
   ["titulo", "Título"], ["artista", "Artista"], ["tomOriginal", "Tom"], ["bpm", "BPM"],
@@ -41,7 +41,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   useEffect(() => {
     if (nova) return;
     fetchApi(`/api/musicas/${id}`).then(async (r) => {
-      if (r.status === 401) return void (window.location.href = "/login");
+      if (r.status === 401) return void (window.location.href = comBase("/login"));
       const j = await r.json();
       if (!r.ok) return setMsg(j.erro);
       const carregada = Object.fromEntries(CAMPOS.map(([k]) => [k, String(j.musica[k] ?? "")]));
@@ -78,7 +78,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   }
 
   function cancelarEdicao() {
-    if (nova) { window.location.href = "/musicas"; return; }
+    if (nova) { window.location.href = comBase("/musicas"); return; }
     setF(original.f);
     setAtiva(original.ativa);
     setMsg("");
@@ -98,7 +98,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     });
     const j = await r.json();
     if (!r.ok) return setMsg(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro);
-    if (nova) window.location.href = `/musicas/${j.id}`;
+    if (nova) window.location.href = comBase(`/musicas/${j.id}`);
     else {
       setAtiva(novaAtiva);
       if (gestor) setGruposMusica(todosGrupos.filter((g) => gruposSelecionados.includes(g.id)));

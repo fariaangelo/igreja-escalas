@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ehGestorPapel } from "@/lib/ui";
+import { ehGestorPapel, comBase, BASE_PATH } from "@/lib/ui";
+import { fetchApi } from "@/lib/api-client";
 
 type Perfil = { gestor: boolean; liderOuCoordenador: boolean } | null;
 
@@ -26,14 +27,18 @@ function IconeLua() {
 // Configurações; quem está com senha temporária não vê o menu (vai direto trocar a senha).
 // No fim da fileira, o botão de tema claro/escuro (salvo no navegador).
 export default function MenuPrincipal() {
-  const pathname = usePathname();
+  const pathnameRaw = usePathname();
+  // usePathname pode vir com o subcaminho do deploy (/escala); normaliza para comparar com as rotas.
+  const pathname = BASE_PATH && pathnameRaw.startsWith(`${BASE_PATH}/`)
+    ? pathnameRaw.slice(BASE_PATH.length) || "/"
+    : pathnameRaw;
   const [perfil, setPerfil] = useState<Perfil>(null);
   const [bloqueado, setBloqueado] = useState(false);
   const [escuro, setEscuro] = useState(false);
 
   useEffect(() => {
     setEscuro(document.documentElement.classList.contains("dark"));
-    fetch("/api/auth/me")
+    fetchApi("/api/auth/me")
       .then(async (r) => {
         if (!r.ok) return;
         const j = await r.json();
@@ -85,7 +90,7 @@ export default function MenuPrincipal() {
     <nav aria-label="Menu principal" className="border-t border-white/20">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-1.5 px-4 py-2">
         {itens.map((i) => (
-          <a key={i.href} href={i.href}
+          <a key={i.href} href={comBase(i.href)}
             aria-current={ativo(i.href) ? "page" : undefined}
             className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition sm:text-xs ${
               ativo(i.href) ? i.corAtiva : "bg-white/15 text-white hover:bg-white/25"
