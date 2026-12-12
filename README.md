@@ -66,7 +66,8 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   ajustável com −/+ por culto — duplicidade e indisponibilidade), seleção dos **grupos de
   louvor do culto** (2–3 no domingo) com **ordem de apresentação editável** (↑/↓ em cada
   grupo) e **até 3 louvores por grupo** em ordem. **Vocal é liberado**: dá para adicionar
-  vários vocais **no seu grupo de louvor** (cada grupo tem vários), sem teto por grupo;
+  vários vocais **no seu grupo de louvor** (cada grupo tem vários), sem teto por grupo —
+  e o mesmo vocal pode participar de mais de um grupo no mesmo culto;
   instrumentos são dos levitas músicos e ficam nas vagas do culto todo. Quem tem as duas
   funções pode ser escalado como vocal do grupo e como instrumentista no mesmo culto.
   Em regra FIXA, todos os vocais da regra entram na geração (no grupo da regra, se houver).

@@ -703,7 +703,7 @@ export default function Escalas() {
                 ? usuariosEscala.filter((u) =>
                     u.funcoes.some((f) => f.funcaoId === vagaVocal.funcaoId)
                     && (u.gruposMembro ?? []).some((g) => g.grupoId === evG.grupoId)
-                    && !e.escalas.some((x) => x.usuarioId === u.id && x.funcaoId === vagaVocal.funcaoId))
+                    && !e.escalas.some((x) => x.usuarioId === u.id && x.funcaoId === vagaVocal.funcaoId && (x.grupoId === evG.grupoId || !x.grupoId)))
                 : [];
               const chaveVocal = `${e.id}:vocal:${evG.grupoId}`;
               return (

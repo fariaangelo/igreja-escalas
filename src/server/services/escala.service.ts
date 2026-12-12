@@ -190,8 +190,19 @@ export async function atribuir(
     where: { grupoId_usuarioId: { grupoId, usuarioId: usuario.id } },
   }))) throw new HttpError(400, `${usuario.nome} não é membro deste grupo de louvor. Vocal só pode ser escalado no próprio grupo.`);
 
-  if (await prisma.escala.findFirst({ where: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId } }))
-    throw new HttpError(409, `${usuario.nome} já está escalado nesta função neste culto.`);
+  // Vocal pode cantar em mais de um grupo no mesmo culto: só bloqueia repetir
+  // o mesmo grupo (ou uma atribuição antiga sem grupo). Instrumentos: uma vez por culto.
+  const existentes = await prisma.escala.findMany({
+    where: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId },
+    select: { grupoId: true },
+  });
+  const jaEscalado = vocal
+    ? existentes.some((x) => x.grupoId === grupoId || x.grupoId === null)
+    : existentes.length > 0;
+  if (jaEscalado)
+    throw new HttpError(409, vocal
+      ? `${usuario.nome} já está escalado como vocal deste grupo neste culto.`
+      : `${usuario.nome} já está escalado nesta função neste culto.`);
 
   // Vocal por grupo é liberado: cada grupo tem vários vocais, então não há teto por grupo.
   if (!vocal) {

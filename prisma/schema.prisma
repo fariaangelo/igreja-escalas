@@ -394,7 +394,7 @@ model Escala {
   usuario   Usuario      @relation(fields: [usuarioId], references: [id])
   funcao    Funcao       @relation(fields: [funcaoId], references: [id])
   grupo     Grupo?       @relation(fields: [grupoId], references: [id], onDelete: SetNull)
-  @@unique([eventoId, usuarioId, funcaoId])
+  @@unique([eventoId, usuarioId, funcaoId, grupoId]) // vocal pode cantar em mais de um grupo no mesmo culto
   @@index([usuarioId])
   @@index([eventoId, grupoId])
   @@map("escalas")
