@@ -38,7 +38,7 @@ export async function senhaEstaVazada(senha: string): Promise<boolean> {
   try {
     const sha1 = createHash("sha1").update(senha).digest("hex").toUpperCase();
     const res = await fetch(`https://api.pwnedpasswords.com/range/${sha1.slice(0, 5)}`, {
-      headers: { "User-Agent": "louvor-escalas/1.0" },
+      headers: { "User-Agent": "escala-igreja/1.0" },
       signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return false;

@@ -1,4 +1,4 @@
-// Separação letra/cifra e extração de páginas de cifra (CifraClub e similares).
+// Separação letra/cifra de um texto colado manualmente.
 // Funções puras (sem rede) para poder testar e reaproveitar no servidor.
 
 export type ResultadoCifra = {
@@ -57,54 +57,4 @@ export function separarLetraECifra(texto: string): { letra?: string; cifra?: str
   // Sem nenhum acorde no texto, não é cifra — é só letra (não duplicar nas duas saídas).
   const cifra = tomOriginal ? linhasCifra.join("\n").trim() || undefined : undefined;
   return { letra, cifra, tomOriginal };
-}
-
-function decodificarEntidades(html: string): string {
-  return html
-    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#0?39;/gi, "'")
-    .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li)>/gi, "\n")
-    .replace(/<[^>]+>/g, "");
-}
-
-/** Do HTML de uma página de cifra, extrai o maior bloco <pre> (onde mora a cifra) e separa. */
-export function extrairDoHtmlDeCifra(html: string): { letra?: string; cifra?: string; tomOriginal?: string } | null {
-  const blocos = [...html.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/gi)]
-    .map((m) => decodificarEntidades(m[1]).trim())
-    .filter((b) => b.length > 40)
-    .sort((a, b) => b.length - a.length);
-  const melhor = blocos[0];
-  if (!melhor) return null;
-  const separado = separarLetraECifra(melhor);
-  // Sem nenhum acorde detectado não é cifra (era só um bloco de texto qualquer).
-  return separado.tomOriginal ? separado : null;
-}
-
-/** Do markdown de um leitor de páginas (ex.: r.jina.ai), limpa navegação e separa letra/cifra. */
-export function extrairDoMarkdownLeitor(md: string): { letra?: string; cifra?: string; tomOriginal?: string } | null {
-  const limpas = md.split("\n").filter((l) => {
-    const t = l.trim();
-    if (/^!\[.*\]\(.*\)\s*$/.test(t)) return false; // imagem solta
-    if (/^\[.*\]\(https?:\/\/[^)]+\)\s*$/.test(t)) return false; // link solto (menu)
-    if (/^- \[.*\]\(https?:\/\//.test(t)) return false; // item de menu
-    return true;
-  });
-  const separado = separarLetraECifra(limpas.join("\n"));
-  // Exige acordes de verdade: sem acorde detectado, era só navegação/texto solto.
-  return separado.tomOriginal ? separado : null;
-}
-
-export function tituloDaPagina(htmlOuMd: string): string | undefined {
-  const tag = htmlOuMd.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
-    ?? htmlOuMd.match(/^Title:\s*(.+)$/m)?.[1];
-  if (!tag) return undefined;
-  return decodificarEntidades(tag)
-    .replace(/\s*[-|]\s*(Cifra\s*Club|CifraClub).*$/i, "")
-    .replace(/\s*[-|]\s*LETRAS.*$/i, "")
-    .trim() || undefined;
-}
-
-export function tomDoTexto(texto: string): string | undefined {
-  const m = texto.match(/\b(?:Tom|Key|Tonalidade)\s*[:=]?\s*([A-G](#|b)?m?)/i);
-  return m ? m[1] : undefined;
 }

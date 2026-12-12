@@ -31,8 +31,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   const [todosGrupos, setTodosGrupos] = useState<GrupoRef[]>([]);
   const [gruposMusica, setGruposMusica] = useState<GrupoRef[]>([]);
   const [gruposSelecionados, setGruposSelecionados] = useState<string[]>([]);
-  const [buscaModo, setBuscaModo] = useState<"letra" | "url" | "colar">("letra");
-  const [buscaUrl, setBuscaUrl] = useState("");
+  const [buscaModo, setBuscaModo] = useState<"letra" | "colar">("letra");
   const [textoColado, setTextoColado] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [candidato, setCandidato] = useState<ResultadoCifra | null>(null);
@@ -123,9 +122,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     try {
       const corpo = buscaModo === "letra"
         ? { modo: "letra" as const, titulo: f.titulo ?? "", artista: f.artista ?? "" }
-        : buscaModo === "url"
-          ? { modo: "url" as const, url: buscaUrl }
-          : { modo: "colar" as const, texto: textoColado };
+        : { modo: "colar" as const, texto: textoColado };
       const r = await postJson("/api/musicas/buscar-cifra", corpo);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -171,8 +168,9 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   );
   const abaBtn = (valor: "letra" | "cifra", texto: string) => (
     <button
-      className={`rounded-md px-4 py-1.5 font-semibold ${aba === valor ? "bg-indigo-700 text-white" : "text-gray-700"}`}
-      onClick={() => setAba(valor)} aria-pressed={aba === valor}>
+      type="button" role="tab" aria-selected={aba === valor}
+      className={`min-h-11 w-full rounded-md px-4 py-2 font-semibold sm:min-h-0 sm:w-auto sm:py-1.5 ${aba === valor ? "bg-indigo-700 text-white" : "text-gray-700"}`}
+      onClick={() => setAba(valor)}>
       {texto}
     </button>
   );
@@ -214,23 +212,25 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
                 ))
               : <span className={`${selo} bg-gray-100 text-gray-600`}>Todos os grupos</span>}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {f.cifra && (
-              <div className="inline-flex rounded-lg border border-gray-300 bg-gray-50 p-1" role="tablist" aria-label="Letra ou cifra">
-                {abaBtn("letra", "Letra")}
+              <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-gray-300 bg-gray-50 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Selecionar música ou cifra">
+                {abaBtn("letra", "Música")}
                 {abaBtn("cifra", "Cifra")}
               </div>
             )}
-            <div className="inline-flex items-center gap-1" aria-label="Tamanho da letra">
-              <button className={botaoSecundario} onClick={() => ajustarFonte(-2)} aria-label="Diminuir a fonte">A−</button>
-              <button className={botaoSecundario} onClick={() => ajustarFonte(2)} aria-label="Aumentar a fonte">A+</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1" aria-label="Tamanho da letra">
+                <button className={botaoSecundario} onClick={() => ajustarFonte(-2)} aria-label="Diminuir a fonte">A−</button>
+                <button className={botaoSecundario} onClick={() => ajustarFonte(2)} aria-label="Aumentar a fonte">A+</button>
+              </div>
+              {f.linkYoutube && (
+                <a className={`${botaoSecundario} inline-block`} href={f.linkYoutube} target="_blank" rel="noreferrer">Abrir no YouTube</a>
+              )}
+              {f.linkSpotify && (
+                <a className={`${botaoSecundario} inline-block`} href={f.linkSpotify} target="_blank" rel="noreferrer">Abrir no Spotify</a>
+              )}
             </div>
-            {f.linkYoutube && (
-              <a className={`${botaoSecundario} inline-block`} href={f.linkYoutube} target="_blank" rel="noreferrer">Abrir no YouTube</a>
-            )}
-            {f.linkSpotify && (
-              <a className={`${botaoSecundario} inline-block`} href={f.linkSpotify} target="_blank" rel="noreferrer">Abrir no Spotify</a>
-            )}
           </div>
 
           {/* Letra (ou cifra) — conteúdo principal do ensaio */}
@@ -266,12 +266,11 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
             {campoTexto("bpm", "BPM (andamento)")}
           </div>
           <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
-            <summary className="cursor-pointer font-semibold text-indigo-900">Buscar letra/cifra na internet (CifraClub e outros)</summary>
+            <summary className="cursor-pointer font-semibold text-indigo-900">Buscar letra ou colar cifra</summary>
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Como buscar a letra/cifra">
                 {([
                   ["letra", "Pela letra (título/artista)"],
-                  ["url", "Pelo link do CifraClub"],
                   ["colar", "Colar cifra copiada"],
                 ] as const).map(([valor, textoBtn]) => (
                   <button key={valor} type="button" role="tab" aria-selected={buscaModo === valor}
@@ -288,24 +287,16 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
                   num serviço público de letras (não traz cifra nem tom — a cifra você cola no modo abaixo).
                 </p>
               )}
-              {buscaModo === "url" && (
-                <div>
-                  <label className={rotulo} htmlFor="busca-url">Link da página da música (CifraClub/Letras)</label>
-                  <input id="busca-url" className={campo} placeholder="https://www.cifraclub.com.br/artista/musica/"
-                    value={buscaUrl} onChange={(e) => setBuscaUrl(e.target.value)} />
-                  <p className="mt-1 text-sm text-gray-500">Se o site bloquear o acesso automático, cole a cifra pelo modo “Colar cifra copiada”.</p>
-                </div>
-              )}
               {buscaModo === "colar" && (
                 <div>
-                  <label className={rotulo} htmlFor="busca-colar">Texto da cifra copiado do CifraClub/app</label>
+                  <label className={rotulo} htmlFor="busca-colar">Texto da cifra copiado</label>
                   <textarea id="busca-colar" rows={6} className={campo} placeholder={"Cole aqui a cifra copiada (acordes + letra)…\nD  G\nLinha da letra..."}
                     value={textoColado} onChange={(e) => setTextoColado(e.target.value)} />
                 </div>
               )}
 
               <button className={botaoSecundario} disabled={buscando} onClick={() => void executarBusca()}>
-                {buscando ? "Buscando…" : buscaModo === "letra" ? "Buscar letra" : buscaModo === "url" ? "Importar do link" : "Separar letra e cifra"}
+                {buscando ? "Buscando…" : buscaModo === "letra" ? "Buscar letra" : "Separar letra e cifra"}
               </button>
 
               {candidato && (

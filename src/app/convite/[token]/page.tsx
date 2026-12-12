@@ -82,7 +82,7 @@ export default function Convite() {
           {email && (
             <>
               <p>
-                Você foi convidado(a) para o <strong>Louvor &amp; Escalas</strong> da nossa igreja: nele você vê suas
+                Você foi convidado(a) para o <strong>Escala Igreja</strong>, aplicativo da nossa igreja: nele você vê suas
                 escalas nos cultos, confirma presença e acompanha os louvores de cada culto pelo celular.
                 Crie sua conta abaixo para entrar — a administração ajusta suas funções e grupos em seguida.
               </p>

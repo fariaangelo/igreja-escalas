@@ -35,8 +35,8 @@ export async function criarConvite(ctx: Contexto, emailBruto: string, _papelSoli
   const link = `${env().APP_URL}/convite/${token}`;
   await enviarEmail({
     to: email,
-    subject: "Convite para o Louvor & Escalas",
-    text: `Você foi convidado para o Louvor & Escalas.\n\nDefina sua senha neste link (válido até ${expiraEm.toLocaleDateString("pt-BR")}):\n${link}\n`,
+    subject: "Convite para o aplicativo Escala Igreja",
+    text: `Você foi convidado para o aplicativo Escala Igreja.\n\nDefina sua senha neste link (válido até ${expiraEm.toLocaleDateString("pt-BR")}):\n${link}\n`,
   }, ctx.igrejaId);
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "convite", entidadeId: convite.id, acao: "criado", detalhes: { email, papelGlobal } });
   return { id: convite.id, email, expiraEm, link };

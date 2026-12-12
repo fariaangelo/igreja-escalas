@@ -32,10 +32,10 @@ export async function enviarConfirmacao(conta: Conta): Promise<boolean> {
   try {
     const resultado = await enviarEmail({
       to: conta.email,
-      subject: "Confirme seu e-mail - Louvor & Escalas",
+      subject: "Confirme seu e-mail - Escala Igreja",
       text:
         `Olá, ${conta.nome}!\n\n` +
-        `Para confirmar que este e-mail é seu e liberar o acesso ao Louvor & Escalas, abra o link abaixo:\n${link}\n\n` +
+        `Para confirmar que este e-mail é seu e liberar seu acesso ao Escala Igreja, abra o link abaixo:\n${link}\n\n` +
         `O link vale até ${expiraEm.toLocaleDateString("pt-BR")} e serve uma vez.\n` +
         `Se você não criou esta conta, ignore esta mensagem.\n`,
     }, conta.igrejaId);

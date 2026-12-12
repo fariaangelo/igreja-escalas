@@ -1,4 +1,4 @@
-# Louvor & Escalas
+# Escala Igreja
 
 Aplicativo web (Next.js + Prisma/PostgreSQL) para organização de cultos de uma igreja:
 modelos de culto semanais, escalas de músicos/vocais e demais funções, repertório de
@@ -65,11 +65,12 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   pelo próprio escalado**, com motivo opcional na recusa.
 - **Minhas escalas (`/minhas-escalas`)** — próximos cultos do membro, com suas funções/status
   e os louvores de cada grupo para ensaiar (letra/cifra no detalhe da música).
-- **Buscar letra/cifra na internet** — no cadastro da música: busca de letra por
-  título+artista (API aberta lyrics.ovh), importação pelo link do CifraClub (tentativa
-  automática; o site costuma bloquear robôs de servidor) e **colar a cifra copiada** com
-  separação automática letra/cifra e detecção do tom. Importação em lote do HolyLyrics é
-  exclusiva do administrador (ver abaixo).
+- **Buscar letra ou colar cifra** — no cadastro da música: busca de letra por
+  título+artista (API aberta lyrics.ovh) ou **colar manualmente o texto da cifra copiada**
+  de um app/site, com separação automática letra/cifra e detecção do tom. Não há busca por
+  link do CifraClub (a leitura automática da página trazia a página inteira). Na leitura da
+  música, o celular mostra botões grandes **Música/Cifra** em largura total, como no desktop.
+  Importação em lote do HolyLyrics é exclusiva do administrador (ver abaixo).
 - **Regras de escala (`/config/regras`)** — quem é escalado automaticamente por culto + função:
   fixo ou rodízio (unidade por culto/fim de semana, a cada N semanas, data âncora), grupo
   opcional e lista ordenada de pessoas (somente ativas com a função cadastrada).
@@ -178,7 +179,7 @@ O container `app` roda `prisma migrate deploy` ao iniciar.
 
 Com o Coolify já instalado na VPS (ele cuida de proxy/HTTPS nas portas 80/443):
 
-1. Crie um projeto (ex.: “Louvor & Escalas”) e, dentro dele:
+1. Crie um projeto (ex.: “Escala Igreja”) e, dentro dele:
    - **Database → PostgreSQL** (ex.: `louvor-db`) — anote usuário/senha/banco gerados;
    - **Application → Dockerfile**, repositório público `https://github.com/fariaangelo/louvor-escalas.git`
      (troque usuário/repo pelo seu), branch `main`, porta **3000**.

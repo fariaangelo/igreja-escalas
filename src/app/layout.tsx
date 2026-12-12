@@ -3,12 +3,12 @@ import { comBase } from "@/lib/ui";
 import { prisma } from "@/lib/prisma";
 import MenuPrincipal from "./MenuPrincipal";
 
-export const metadata = { title: "Louvor & Escalas", description: "Escalas, cultos e músicas da igreja" };
+export const metadata = { title: "Escala Igreja", description: "Escalas, cultos e músicas da igreja" };
 export const dynamic = "force-dynamic"; // o logo vem do banco
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Uma instalação por igreja.
-  const nome = "Louvor & Escalas";
+  const nome = "Escala Igreja";
   let igreja: { nome: string; temLogo: boolean } | null = null;
   try {
     // Só pergunta se há logo (sem trazer o base64): a imagem vem de /api/logo, com cache.

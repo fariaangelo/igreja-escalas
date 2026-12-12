@@ -193,7 +193,7 @@ export default function Membros() {
     await carregar();
   }
 
-  const mensagemConvite = linkConvite ? `Olá! Você foi convidado(a) para o aplicativo Louvor & Escalas da nossa igreja.
+  const mensagemConvite = linkConvite ? `Olá! Você foi convidado(a) para o aplicativo Escala Igreja da nossa igreja.
 
 Nele você poderá ver suas escalas nos cultos, confirmar presença e ensaiar os louvores de cada culto pelo celular.
 
@@ -202,7 +202,7 @@ ${linkConvite}
 
 Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a administração ajusta suas funções e grupos. Deus abençoe!` : "";
 
-  const mensagemGrupo = linkGrupo ? `Olá! Este é o link do aplicativo Louvor & Escalas da nossa igreja.
+  const mensagemGrupo = linkGrupo ? `Olá! Este é o link do aplicativo Escala Igreja da nossa igreja.
 
 Nele você vê suas escalas nos cultos, confirma presença e ensaia os louvores de cada culto pelo celular.
 
@@ -306,21 +306,21 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
                 </button>
                 {linkConvite && (
                   <div className="space-y-2">
-                    <label className={rotulo} htmlFor="c-link">Link do convite (válido por 7 dias) — copie e envie:</label>
+                    <label className={rotulo} htmlFor="c-link">Link individual do convite (só para a pessoa convidada; válido por 7 dias) — copie e envie:</label>
                     <div className="flex gap-2">
                       <input id="c-link" className={campo} readOnly value={linkConvite} onFocus={(e) => e.target.select()} />
-                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkConvite); salvarMsg("Link copiado."); }}>
-                        Copiar link
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkConvite); salvarMsg("Link individual copiado."); }}>
+                        Copiar link individual
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <a className="inline-block rounded-lg bg-[#25D366] px-4 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-95"
                         href={`https://wa.me/?text=${encodeURIComponent(mensagemConvite)}`}
                         target="_blank" rel="noreferrer">
-                        Enviar no WhatsApp
+                        Enviar convite individual no WhatsApp
                       </a>
-                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(mensagemConvite); salvarMsg("Mensagem copiada — cole no WhatsApp."); }}>
-                        Copiar mensagem
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(mensagemConvite); salvarMsg("Mensagem individual copiada — cole no WhatsApp."); }}>
+                        Copiar mensagem individual
                       </button>
                     </div>
                   </div>
@@ -349,21 +349,24 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
                 </div>
                 {linkGrupo && (
                   <div className="space-y-2">
-                    <label className={rotulo} htmlFor="g-link">Link para o grupo — copie e envie:</label>
+                    <label className={rotulo} htmlFor="g-link">Link compartilhável para o grupo — copie e envie:</label>
+                    <p className="text-sm font-semibold text-gray-700">
+                      Este <strong>não</strong> é um link individual: pode compartilhar com todo o grupo. Cada pessoa cria a própria conta por ele.
+                    </p>
                     <div className="flex gap-2">
                       <input id="g-link" className={campo} readOnly value={linkGrupo} onFocus={(e) => e.target.select()} />
-                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkGrupo); salvarMsg("Link copiado."); }}>
-                        Copiar link
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkGrupo); salvarMsg("Link do grupo copiado."); }}>
+                        Copiar link do grupo
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <a className="inline-block rounded-lg bg-[#25D366] px-4 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-95"
                         href={`https://wa.me/?text=${encodeURIComponent(mensagemGrupo)}`}
                         target="_blank" rel="noreferrer">
-                        Enviar no WhatsApp
+                        Enviar mensagem do grupo no WhatsApp
                       </a>
-                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(mensagemGrupo); salvarMsg("Mensagem copiada — cole no WhatsApp."); }}>
-                        Copiar mensagem
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(mensagemGrupo); salvarMsg("Mensagem do grupo copiada — cole no WhatsApp."); }}>
+                        Copiar mensagem do grupo
                       </button>
                     </div>
                     <p className="text-sm text-gray-500">
