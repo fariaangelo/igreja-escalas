@@ -34,9 +34,10 @@ type MusicaDisp = {
   grupos?: { grupoId: string }[];
 };
 type ModeloRef = { id: string; nome: string; diaSemana: number; hora: string; modalidade?: ModalidadeCulto; santaCeia?: boolean };
+type FuncaoRef = { id: string; nome: string; areaId: string; area: { nome: string } };
 type Dados = {
   eventos: Evento[]; usuarios: Usuario[]; musicas: MusicaDisp[]; grupos: { id: string; nome: string }[];
-  modelos?: ModeloRef[];
+  modelos?: ModeloRef[]; funcoes?: FuncaoRef[];
   euId: string; podeGerar: boolean; podeEscalar: boolean; gestor?: boolean;
   periodo?: { inicio: string; fim: string };
 };
@@ -58,6 +59,7 @@ export default function Escalas() {
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(true);
   const [selecionado, setSelecionado] = useState<Record<string, string>>({});
+  const [funcaoParaAdicionar, setFuncaoParaAdicionar] = useState<Record<string, string>>({});
   const [musicaSelecionada, setMusicaSelecionada] = useState<Record<string, string>>({});
   const [diaSelecionado, setDiaSelecionado] = useState("");
   const [editandoEvento, setEditandoEvento] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export default function Escalas() {
     const r = await postJson("/api/escalas", { acao: "gerar" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setOk(false); setMsg(j.erro || "Não foi possível gerar."); }
-    else setMsg(`${j.criados} culto(s) criado(s) nas próximas 4 semanas.`);
+    else setMsg(`${j.criados} culto(s) criado(s) nas próximas 4 semanas.${j.vagasAdicionadas ? ` ${j.vagasAdicionadas} vaga(s) adicionada(s) a cultos já gerados.` : ""}`);
     await carregar();
   }
 
@@ -161,6 +163,13 @@ export default function Escalas() {
 
   async function ajustarQtd(e: Evento, funcaoId: string, quantidade: number) {
     await enviarAcao({ acao: "ajustar_vaga", eventoId: e.id, funcaoId, quantidade }, "Quantidade de vagas atualizada.");
+  }
+
+  async function adicionarFuncaoAoCulto(e: Evento) {
+    const funcaoId = funcaoParaAdicionar[e.id];
+    if (!funcaoId) { setOk(false); setMsg("Escolha a função/instrumento para adicionar a este culto."); return; }
+    if (await enviarAcao({ acao: "adicionar_vaga", eventoId: e.id, funcaoId }, "Função adicionada a este culto. Agora é só atribuir a pessoa."))
+      setFuncaoParaAdicionar((p) => ({ ...p, [e.id]: "" }));
   }
 
   async function remover(escala: Escala, funcaoNome: string) {
@@ -293,6 +302,7 @@ export default function Escalas() {
   const usuariosEscala = dados?.usuarios ?? [];
   const musicasDisp = dados?.musicas ?? [];
   const gruposTodos = dados?.grupos ?? [];
+  const funcoesCatalogo = dados?.funcoes ?? [];
   const podeEscalarEsc = dados?.podeEscalar ?? false;
   const formatarDiaCurto = (iso: string) => new Intl.DateTimeFormat("pt-BR", {
     weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo",
@@ -651,6 +661,26 @@ export default function Escalas() {
                 </div>
               );
             })}
+            {podeEscalarEsc && (
+              <div className="rounded-xl border border-dashed border-gray-300 p-3">
+                <div className="flex flex-wrap gap-2">
+                  <select aria-label="Função para adicionar a este culto"
+                    className="min-w-52 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm"
+                    value={funcaoParaAdicionar[e.id] ?? ""}
+                    onChange={(ev) => setFuncaoParaAdicionar((p) => ({ ...p, [e.id]: ev.target.value }))}>
+                    <option value="">Adicionar função/instrumento a este culto…</option>
+                    {funcoesCatalogo
+                      .filter((f) => !e.vagas.some((v) => v.funcaoId === f.id))
+                      .map((f) => <option key={f.id} value={f.id}>{f.area.nome} · {f.nome}</option>)}
+                  </select>
+                  <button className={botaoSecundario} onClick={() => void adicionarFuncaoAoCulto(e)}>Adicionar ao culto</button>
+                </div>
+                <p className="mt-1.5 text-xs text-gray-500">
+                  Ex.: membro novo que toca violino — atribua a função **Violino** a ela em Membros e adicione a vaga aqui.
+                  {funcoesCatalogo.length === 0 && " Se a função não existir, cadastre-a antes em Configurações → Ministérios e funções."}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 border-t border-gray-100 pt-3">

@@ -72,6 +72,7 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
   }));
 
   let criados = 0;
+  let vagasAdicionadas = 0;
   for (const iso of janela.datas) {
     const data = new Date(`${iso}T00:00:00Z`);
     for (const m of modelos.filter((x) => x.diaSemana === data.getUTCDay())) {
@@ -80,10 +81,32 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
       // Não duplica pela data prevista do modelo: culto movido ou cancelado
       // continua ocupando a vaga original e não é recriado na geração.
       const inicioPrevisto = new Date(`${iso}T00:00:00Z`);
-      const existe = await prisma.evento.count({
+      const existente = await prisma.evento.findFirst({
         where: { modeloId: m.id, dataPrevista: { gte: inicioPrevisto, lt: new Date(inicioPrevisto.getTime() + 86_400_000) } },
+        select: { id: true, cancelado: true },
       });
-      if (existe) continue;
+      if (existente) {
+        // Culto já gerado: completa vagas que entraram no modelo depois (ex.: Violino),
+        // sem apagar ajustes já feitos naquele culto.
+        if (!existente.cancelado) {
+          const vagasDoEvento = await prisma.eventoVaga.findMany({
+            where: { eventoId: existente.id }, select: { funcaoId: true },
+          });
+          const ids = new Set(vagasDoEvento.map((v) => v.funcaoId));
+          const faltantes = m.vagas.filter((v) => !ids.has(v.funcaoId));
+          if (faltantes.length) {
+            await prisma.eventoVaga.createMany({
+              data: faltantes.map((v) => ({
+                eventoId: existente.id, funcaoId: v.funcaoId, quantidade: v.quantidade,
+                obrigatoria: v.obrigatoria, ativa: v.ativaPorPadrao,
+              })),
+              skipDuplicates: true,
+            });
+            vagasAdicionadas += faltantes.length;
+          }
+        }
+        continue;
+      }
 
       const escalas = montarEscalasAutomaticas(m.vagas, m.regras, m.grupos.map((g) => g.grupoId), data, iso, periodos);
       await prisma.evento.create({
@@ -100,9 +123,9 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
   }
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "escala", entidadeId: `${janela.inicioISO}..${janela.fimISO}`,
-    acao: "gerar_proximas_4_semanas", detalhes: { criados, inicio: janela.inicioISO, fim: janela.fimISO },
+    acao: "gerar_proximas_4_semanas", detalhes: { criados, vagasAdicionadas, inicio: janela.inicioISO, fim: janela.fimISO },
   });
-  return { criados, inicio: janela.inicioISO, fim: janela.fimISO };
+  return { criados, vagasAdicionadas, inicio: janela.inicioISO, fim: janela.fimISO };
 }
 
 // Somente cultos futuros dentro das próximas 4 semanas. Os dias exibidos são
@@ -254,6 +277,44 @@ export async function ajustarVaga(
     detalhes: { funcaoId: vaga.funcaoId, de: vaga.quantidade, para: dados.quantidade },
   });
   return atualizada;
+}
+
+// Adiciona (ou ativa) uma vaga de função neste culto específico — ex.: membro novo
+// que toca violino, mas o culto de amanhã foi gerado antes de a vaga existir no modelo.
+export async function adicionarVagaAoCulto(
+  ctx: Contexto, dados: { eventoId: string; funcaoId: string; quantidade?: number },
+) {
+  const evento = await prisma.evento.findFirst({
+    where: { id: dados.eventoId, igrejaId: ctx.igrejaId, cancelado: false },
+    include: { grupos: true },
+  });
+  if (!evento) throw new HttpError(404, "Culto não encontrado.");
+  const funcao = await prisma.funcao.findFirst({
+    where: { id: dados.funcaoId, area: { igrejaId: ctx.igrejaId } },
+  });
+  if (!funcao) throw new HttpError(404, "Função não encontrada.");
+  await exigirPodeEscalar(ctx, funcao.areaId, evento.grupos.map((g) => g.grupoId));
+
+  const vagaDoModelo = evento.modeloId
+    ? await prisma.cultoModeloVaga.findUnique({
+        where: { modeloId_funcaoId: { modeloId: evento.modeloId, funcaoId: funcao.id } },
+      })
+    : null;
+  const quantidade = dados.quantidade ?? vagaDoModelo?.quantidade ?? 1;
+  const vaga = await prisma.eventoVaga.upsert({
+    where: { eventoId_funcaoId: { eventoId: evento.id, funcaoId: funcao.id } },
+    update: { ativa: true, quantidade: Math.max(quantidade, 1) },
+    create: {
+      eventoId: evento.id, funcaoId: funcao.id, quantidade,
+      obrigatoria: vagaDoModelo?.obrigatoria ?? true, ativa: true,
+    },
+    include: { funcao: { select: { nome: true } } },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "escala", entidadeId: evento.id, acao: "adicionar_vaga",
+    detalhes: { funcaoId: funcao.id, funcao: funcao.nome, quantidade: vaga.quantidade },
+  });
+  return vaga;
 }
 
 // Edita um culto já gerado: data, horário, título, Santa Ceia, local, link e observações.

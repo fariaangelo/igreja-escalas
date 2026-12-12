@@ -35,7 +35,7 @@ async function main() {
   // Funções
   const defFuncoes: Record<string, string[]> = {
     louvor: ["Vocal"],
-    levitas: ["Violão", "Guitarra", "Baixo", "Teclado", "Bateria"],
+    levitas: ["Violão", "Guitarra", "Baixo", "Teclado", "Bateria", "Violino"],
     tecnica: ["Mesa de som", "Projeção"],
     transmissao: ["Operador de live"],
   };

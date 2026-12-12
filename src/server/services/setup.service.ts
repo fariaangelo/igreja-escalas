@@ -8,7 +8,7 @@ import { normalizarApelido } from "@/server/services/usuario.service";
 const AREAS_PADRAO: Record<string, string[]> = {
   // Vocal é dos grupos de louvor; instrumentos são dos levitas músicos do culto.
   Louvor: ["Vocal"],
-  Levitas: ["Violão", "Guitarra", "Baixo", "Teclado", "Bateria"],
+  Levitas: ["Violão", "Guitarra", "Baixo", "Teclado", "Bateria", "Violino"],
   Técnica: ["Mesa de som", "Projeção"],
   Transmissão: ["Operador de live"],
 };

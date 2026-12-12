@@ -168,6 +168,10 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 - A tela **Escalas** mostra somente as **próximas 4 semanas**, apenas nos dias com culto.
   O administrador gera o período em **Gerar próximas 4 semanas** a partir dos cultos-modelo
   e das regras fixo/rodízio cadastradas.
+- Se um instrumento/função novo surgir (ex.: membro que toca violino), atribua a função à
+  pessoa em **Membros** e **adicione a vaga direto naquele culto** em Escalas
+  (“Adicionar função/instrumento a este culto”) — ou cadastre a vaga no culto-modelo e gere
+  de novo: a geração completa as vagas faltantes nos cultos já gerados.
 - Em cada culto é possível editar **nome, data, horário, modalidade
   (presencial/online/ambos), Santa Ceia daquele culto específico, local, link e observações**.
   Mover um culto de dia (ex.: feriado) mantém escala, grupos e louvores na nova data, e ele
