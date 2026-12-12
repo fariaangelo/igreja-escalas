@@ -191,6 +191,8 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   letra maiúscula e demais minúsculas, mantendo **Deus** sempre com D maiúsculo e **Jesus**
   sempre com J maiúsculo.
 - Na leitura/ensaio, use os botões **Louvor/Cifra** (no celular, em largura total) e o tamanho de fonte.
+- Como **web app instalado**, os louvores já abertos ficam em cache local para ensaiar
+  offline; login, escalas, perfil e demais APIs não são cacheadas, e o cache é limpo ao sair.
 
 ### Membros, convites e perfil
 

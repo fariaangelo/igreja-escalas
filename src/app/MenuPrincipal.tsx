@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ehGestorPapel, comBase, BASE_PATH } from "@/lib/ui";
 import { fetchApi, postJson } from "@/lib/api-client";
+import { limparCacheOffline } from "@/lib/offline";
 
 type Perfil = { gestor: boolean; liderOuCoordenador: boolean } | null;
 
@@ -69,6 +70,7 @@ export default function MenuPrincipal() {
   async function sair() {
     setSaindo(true);
     try { await postJson("/api/auth/logout", {}); } catch { /* segue para o login mesmo assim */ }
+    await limparCacheOffline();
     window.location.href = comBase("/login");
   }
 

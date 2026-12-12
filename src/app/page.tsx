@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
+import { limparCacheOffline } from "@/lib/offline";
 import { botao, botaoSecundario, cartao, selo, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
 
 type Usuario = {
@@ -48,6 +49,7 @@ export default function Home() {
 
   async function sair() {
     await postJson("/api/auth/logout", {});
+    await limparCacheOffline();
     // Recarrega para o menu superior perceber que a sessão terminou.
     window.location.href = comBase("/");
   }

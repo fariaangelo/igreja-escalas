@@ -4,6 +4,7 @@ import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
 import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
 import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
+import { limparCacheOffline } from "@/lib/offline";
 
 type Usuario = {
   id: string; nome: string; email: string; apelido: string | null; telefone: string | null;
@@ -88,6 +89,7 @@ export default function Perfil() {
         setMsg(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível excluir a conta.");
         return;
       }
+      await limparCacheOffline();
       window.location.href = `${comBase("/login")}?contaExcluida=1`;
     } finally { setExcluindo(false); }
   }

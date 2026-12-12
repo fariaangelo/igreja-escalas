@@ -2,6 +2,7 @@ import "./globals.css";
 import { comBase } from "@/lib/ui";
 import { prisma } from "@/lib/prisma";
 import MenuPrincipal from "./MenuPrincipal";
+import ServiceWorker from "./ServiceWorker";
 
 export const metadata = { title: "Escala Igreja", description: "Escalas, cultos e louvores da igreja" };
 export const dynamic = "force-dynamic"; // o logo vem do banco
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
           <MenuPrincipal />
         </header>
+        <ServiceWorker />
         {children}
         <footer className="mx-auto w-full max-w-6xl px-4 pb-6 pt-2 text-center text-xs text-gray-500">
           Desenvolvido por Ângelo Faria · Distribuído sob a licença{" "}
