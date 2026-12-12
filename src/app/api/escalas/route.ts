@@ -5,7 +5,7 @@ import { exigirUsuario } from "@/server/auth/session";
 import { podeAdministrar, ehPastor, ehLiderLouvor, ehLiderDeAlgum } from "@/server/auth/permissoes";
 import {
   ajustarVaga, adicionarMusicaAoCulto, atribuir, definirGruposDoCulto, editarEvento, gerarProximas4Semanas, listarProximas,
-  moverMusicaDoCulto, podeMontarRepertorio, remover, removerMusicaDoCulto, responder,
+  moverMusicaDoCulto, podeMontarRepertorio, remover, removerMusicaDoCulto, reordenarGruposDoCulto, responder,
 } from "@/server/services/escala.service";
 
 const acao = z.discriminatedUnion("acao", [
@@ -17,6 +17,7 @@ const acao = z.discriminatedUnion("acao", [
     quantidade: z.number().int().min(1).max(20),
   }),
   z.object({ acao: z.literal("definir_grupos"), eventoId: z.string(), grupoIds: z.array(z.string()).max(10) }),
+  z.object({ acao: z.literal("reordenar_grupos"), eventoId: z.string(), grupoIds: z.array(z.string()).max(10) }),
   z.object({
     acao: z.literal("editar_evento"), eventoId: z.string(),
     titulo: z.string().trim().min(2).max(200).optional(),
@@ -62,7 +63,7 @@ export const GET = rota(async (req: Request) => {
       },
     }),
   ]);
-  // Músicas que este usuário pode pôr no repertório (respeita a visibilidade por grupo).
+  // Louvores que este usuário pode pôr no repertório (respeita a visibilidade por grupo).
   const musicas = todasMusicas.filter((m) =>
     gestor || m.grupos.length === 0 || m.grupos.some((g) => g.grupoId in ctx.grupos));
   const eventos = listagem.eventos.map((e) => ({
@@ -87,6 +88,7 @@ export const POST = rota(async (req: Request) => {
     case "remover": return Response.json(await remover(ctx, d.escalaId));
     case "ajustar_vaga": return Response.json(await ajustarVaga(ctx, d));
     case "definir_grupos": return Response.json(await definirGruposDoCulto(ctx, d));
+    case "reordenar_grupos": return Response.json(await reordenarGruposDoCulto(ctx, d));
     case "editar_evento": return Response.json(await editarEvento(ctx, d));
     case "repertorio_adicionar": return Response.json(await adicionarMusicaAoCulto(ctx, d), { status: 201 });
     case "repertorio_remover": return Response.json(await removerMusicaDoCulto(ctx, d.eventoMusicaId));

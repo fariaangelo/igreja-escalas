@@ -40,7 +40,7 @@ export const ehCoordenadorDe = (c: Contexto, areaId: string) => c.areas[areaId] 
 // Admin: usuários, áreas, grupos, modelos, regras, convites.
 export const podeAdministrar = (c: Contexto) => ehAdmin(c);
 
-// Líder de grupo: cadastra músicas e monta repertório/escala do louvor dos grupos que lidera.
+// Líder de grupo: cadastra louvores e monta repertório/escala do louvor dos grupos que lidera.
 export const podeCadastrarMusica = (c: Contexto) => ehAdmin(c) || ehPastor(c) || ehLiderLouvor(c) || ehLiderDeAlgum(c);
 export const podeMontarRepertorio = (c: Contexto, grupoIds: string[]) =>
   ehAdmin(c) || ehPastor(c) || grupoIds.some((g) => ehLiderDe(c, g)) || (ehLiderLouvor(c) && grupoIds.length > 0);

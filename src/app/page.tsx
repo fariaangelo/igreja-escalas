@@ -55,8 +55,8 @@ export default function Home() {
   const itens = [
     { href: "/escalas", titulo: "Escalas", desc: "Cultos do mês, quem está escalado e suas confirmações." },
     { href: "/minhas-escalas", titulo: "Minhas escalas", desc: "Seus próximos cultos e os louvores de cada um, para ensaiar." },
-    { href: "/musicas", titulo: "Músicas", desc: "Repertório, cifras, letras, tom e links das músicas." },
-    { href: "/mais-usadas", titulo: "Louvores mais utilizados", desc: "Ranking das músicas mais usadas nos cultos." },
+    { href: "/musicas", titulo: "Louvores", desc: "Repertório, cifras, letras, tom e links dos louvores." },
+    { href: "/mais-usadas", titulo: "Louvores mais utilizados", desc: "Ranking dos louvores mais usados nos cultos." },
     { href: "/indisponibilidades", titulo: "Minhas indisponibilidades", desc: "Férias e ausências: nesses dias você não é escalado." },
     ...(usuario && ehGestorPapel(usuario.papelGlobal)
       ? [

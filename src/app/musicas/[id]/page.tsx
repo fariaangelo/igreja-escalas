@@ -3,6 +3,7 @@ import { use, useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { campo, rotulo, botao, botaoSecundario, selo, comBase } from "@/lib/ui";
 import type { ResultadoCifra } from "@/lib/buscar-cifra";
+import { normalizarNome } from "@/lib/normalizar-nome";
 
 const CAMPOS = [
   ["titulo", "Título"], ["artista", "Artista"], ["tomOriginal", "Tom"], ["bpm", "BPM"],
@@ -66,7 +67,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     });
   }, [id, nova]);
 
-  // Na criação, busca perfil/grupos para o gestor já atribuir a música a grupos.
+  // Na criação, busca perfil/grupos para o gestor já atribuir o louvor a grupos.
   useEffect(() => {
     if (!nova) return;
     fetchApi("/api/config").then(async (r) => {
@@ -112,7 +113,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
       if (gestor) setGruposMusica(todosGrupos.filter((g) => gruposSelecionados.includes(g.id)));
       setOriginal({ f, ativa: novaAtiva });
       setEditar(false);
-      setMsg("Música salva.");
+      setMsg("Louvor salvo.");
     }
   }
 
@@ -138,8 +139,8 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     if (!candidato) return;
     setF((prev) => ({
       ...prev,
-      titulo: prev.titulo?.trim() ? prev.titulo : candidato.titulo,
-      artista: prev.artista?.trim() ? prev.artista : (candidato.artista ?? prev.artista ?? ""),
+      titulo: prev.titulo?.trim() ? prev.titulo : normalizarNome(candidato.titulo),
+      artista: prev.artista?.trim() ? prev.artista : (candidato.artista ? normalizarNome(candidato.artista) : (prev.artista ?? "")),
       tomOriginal: prev.tomOriginal?.trim() ? prev.tomOriginal : (candidato.tomOriginal ?? prev.tomOriginal ?? ""),
       letra: candidato.letra?.trim() ? candidato.letra : prev.letra,
       cifra: candidato.cifra?.trim() ? candidato.cifra : prev.cifra,
@@ -148,10 +149,10 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
         : prev.observacoes,
     }));
     setCandidato(null);
-    setMsg("Dados importados para os campos — revise e clique em Salvar música.");
+    setMsg("Dados importados para os campos — revise e clique em Salvar louvor.");
   }
 
-  const salvou = msg.startsWith("Música salva");
+  const salvou = msg.startsWith("Louvor salvo");
   const tags = (f.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
   const campoTexto = (chave: string, rotuloCampo: string, area = false, rows = 10, mono = false) => (
     <label className={`${rotulo} space-y-1`}>
@@ -180,7 +181,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold sm:text-2xl">{nova ? "Nova música" : (f.titulo || "Música")}</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">{nova ? "Novo louvor" : (f.titulo || "Louvor")}</h1>
           {!editar && f.artista && <p className="mt-0.5 text-base text-gray-600">{f.artista}</p>}
         </div>
         {carregado && podeEditar && !editar && (
@@ -196,7 +197,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
 
       {carregado && !editar && (
         <>
-          {/* Atalhos da música (tom, andamento, etiquetas, links) */}
+          {/* Atalhos do louvor (tom, andamento, etiquetas, links) */}
           {(f.tomOriginal || f.bpm || tags.length > 0 || !ativa) && (
             <div className="flex flex-wrap gap-1.5">
               {f.tomOriginal && <span className={`${selo} bg-indigo-100 text-indigo-800`}>Tom {f.tomOriginal}</span>}
@@ -214,8 +215,8 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {f.cifra && (
-              <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-gray-300 bg-gray-50 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Selecionar música ou cifra">
-                {abaBtn("letra", "Música")}
+              <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-gray-300 bg-gray-50 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Selecionar louvor ou cifra">
+                {abaBtn("letra", "Louvor")}
                 {abaBtn("cifra", "Cifra")}
               </div>
             )}
@@ -242,7 +243,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
               </div>
             ) : (
               <p className="rounded-2xl bg-gray-50 p-4 text-gray-600">
-                Esta música ainda não tem letra cadastrada.
+                Este louvor ainda não tem letra cadastrada.
                 {podeEditar ? " Use Editar (acima) para colar a letra." : ""}
               </p>
             )
@@ -317,7 +318,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
                     </p>
                   )}
                   <div className="flex gap-2">
-                    <button className={botao} onClick={aplicarCandidato}>Aplicar na música</button>
+                    <button className={botao} onClick={aplicarCandidato}>Aplicar no louvor</button>
                     <button className={botaoSecundario} onClick={() => setCandidato(null)}>Descartar</button>
                   </div>
                 </div>
@@ -332,8 +333,8 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
           </div>
           {gestor ? (
             <fieldset>
-              <legend className="font-semibold">Grupos de louvor que veem esta música</legend>
-              <p className="text-sm text-gray-600">Nenhum marcado = todos os membros veem. Marcando grupos, só quem é membro deles enxerga esta música.</p>
+              <legend className="font-semibold">Grupos de louvor que veem este louvor</legend>
+              <p className="text-sm text-gray-600">Nenhum marcado = todos os membros veem. Marcando grupos, só quem é membro deles enxerga este louvor.</p>
               <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
                 {todosGrupos.map((g) => (
                   <label key={g.id} className="flex items-center gap-2">
@@ -348,7 +349,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
             </fieldset>
           ) : gruposMusica.length > 0 ? (
             <p className="text-sm text-gray-600">
-              Grupos desta música: <strong>{gruposMusica.map((g) => g.nome).join(", ")}</strong>
+              Grupos deste louvor: <strong>{gruposMusica.map((g) => g.nome).join(", ")}</strong>
               {" "}(a atribuição é feita somente pelo administrador/pastor)
             </p>
           ) : null}
@@ -361,11 +362,11 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
             </div>
           </details>
           <div className="flex flex-wrap gap-2 pt-1">
-            <button onClick={() => void salvar()} className={`${botao} py-3 text-base`}>Salvar música</button>
+            <button onClick={() => void salvar()} className={`${botao} py-3 text-base`}>Salvar louvor</button>
             <button onClick={cancelarEdicao} className={botaoSecundario}>Cancelar</button>
             {!nova && (
               <button onClick={() => void salvar(!ativa)} className={`${botaoSecundario} ${ativa ? "text-red-700" : ""}`}>
-                {ativa ? "Arquivar música" : "Reativar música"}
+                {ativa ? "Arquivar louvor" : "Reativar louvor"}
               </button>
             )}
           </div>

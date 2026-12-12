@@ -12,7 +12,7 @@ type Musica = {
 const fmtData = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(iso)) : "nunca usada";
 
-// Tela de consulta: ranking em tabela, sem edição (a edição fica em Músicas).
+// Tela de consulta: ranking em tabela, sem edição (a edição fica em Louvores).
 export default function MaisUsadas() {
   const [limite, setLimite] = useState(20);
   const [musicas, setMusicas] = useState<Musica[]>();
@@ -33,7 +33,7 @@ export default function MaisUsadas() {
         <div>
           <h1 className="text-xl font-bold text-[#1e3a8a]">Louvores mais utilizados</h1>
           <p className="mt-1 text-sm text-gray-600">
-            Ranking das músicas conforme os cultos em que foram atribuídas (tela Escalas). Somente consulta.
+            Ranking dos louvores conforme os cultos em que foram atribuídos (tela Escalas). Somente consulta.
           </p>
         </div>
         <div>
@@ -62,7 +62,7 @@ export default function MaisUsadas() {
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
               <tr>
                 <th className="px-3 py-2 text-right">#</th>
-                <th className="px-3 py-2">Música</th>
+                <th className="px-3 py-2">Louvor</th>
                 <th className="px-3 py-2">Artista</th>
                 <th className="px-3 py-2">Tom</th>
                 <th className="px-3 py-2">Grupos</th>

@@ -220,7 +220,7 @@ export default function Config() {
 
             <fieldset>
               <legend className="font-bold">Vagas por função</legend>
-              <p className="text-sm text-gray-600">Quantidade 0 deixa a função fora deste culto. “Obrigatória” aparece em vermelho quando ninguém é escalado; “Ativa ao gerar” desliga vagas opcionais (ex.: projeção) que nascem desativadas.</p>
+              <p className="text-sm text-gray-600">Quantidade 0 deixa a função fora deste culto. “Obrigatória” aparece em vermelho quando ninguém é escalado; “Ativa ao gerar” desliga vagas opcionais (ex.: projeção) que nascem desativadas. <strong>Vocal é liberado</strong>: na escala dá para adicionar vários vocais (a quantidade abaixo segue valendo para o rodízio automático).</p>
               {dados?.areas.map((a) => (
                 <details key={a.id} className="border-t border-gray-100 py-1" open>
                   <summary className="cursor-pointer py-2 font-bold">{a.nome}</summary>

@@ -246,7 +246,7 @@ export const POST = rota(async (req: Request) => {
         prisma.musicaGrupo.count({ where: { grupoId: grupo.id } }),
       ]);
       if (eventos || regras || musicas)
-        throw new HttpError(400, `Não é possível excluir "${grupo.nome}": ele está em cultos já gerados, em regras de escala ou tem músicas vinculadas.`);
+        throw new HttpError(400, `Não é possível excluir "${grupo.nome}": ele está em cultos já gerados, em regras de escala ou tem louvores vinculados.`);
       await prisma.grupo.delete({ where: { id: grupo.id } });
       id = grupo.id;
     } else {

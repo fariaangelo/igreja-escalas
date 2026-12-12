@@ -84,7 +84,7 @@ export default function MenuPrincipal() {
     { href: "/", texto: "Início", corAtiva: "bg-white text-indigo-800 shadow-sm" },
     { href: "/escalas", texto: "Escalas", corAtiva: "bg-emerald-600 text-white shadow-sm" },
     { href: "/minhas-escalas", texto: "Minhas escalas", corAtiva: "bg-teal-600 text-white shadow-sm" },
-    { href: "/musicas", texto: "Músicas", corAtiva: "bg-violet-600 text-white shadow-sm" },
+    { href: "/musicas", texto: "Louvores", corAtiva: "bg-violet-600 text-white shadow-sm" },
     { href: "/mais-usadas", texto: "Mais utilizadas", corAtiva: "bg-amber-600 text-white shadow-sm" },
     { href: "/indisponibilidades", texto: "Indisponibilidades", corAtiva: "bg-sky-600 text-white shadow-sm" },
     { href: "/perfil", texto: "Meu perfil", corAtiva: "bg-cyan-600 text-white shadow-sm" },

@@ -4,13 +4,14 @@ import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { exigir, podeAdministrar, ehPastor, ehLiderLouvor, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
 import { bpmValido, normalizarChaveMusica } from "@/lib/importar-musica";
+import { normalizarNome } from "@/lib/normalizar-nome";
 
 const texto = z.string().trim().max(20000).transform((v) => v || null);
 const link = z.string().trim().refine((v) => !v || /^https?:\/\//.test(v), "Use um link começando com http").transform((v) => v || null);
 
 export const musicaSchema = z.object({
-  titulo: z.string().trim().min(1, "Informe o título").max(200),
-  artista: texto,
+  titulo: z.string().trim().min(1, "Informe o título").max(200).transform(normalizarNome),
+  artista: z.string().trim().max(200).transform((v) => normalizarNome(v) || null),
   tomOriginal: texto,
   bpm: z.union([z.literal(""), z.coerce.number().int().min(30).max(300)]).transform((v) => (v === "" ? null : v)),
   letra: texto,
@@ -20,13 +21,13 @@ export const musicaSchema = z.object({
   observacoes: texto,
   tags: z.string().transform((v) => [...new Set(v.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))]),
   ativa: z.boolean(),
-  // Grupos de louvor que enxergam a música; ausente = não altera, [] = todos os grupos.
+  // Grupos de louvor que enxergam o louvor; ausente = não altera, [] = todos os grupos.
   // Atribuir grupos é só do gestor (ADMIN/PASTOR) — validado em salvar().
   grupoIds: z.array(z.string()).max(50).optional(),
 });
 
-// Visibilidade por grupo: gestor vê tudo; os demais só músicas sem grupo (gerais)
-// e músicas dos grupos de que são membros (em qualquer papel, vários grupos ok).
+// Visibilidade por grupo: gestor vê tudo; os demais só louvores sem grupo (gerais)
+// e louvores dos grupos de que são membros (em qualquer papel, vários grupos ok).
 function filtroVisibilidade(ctx: Contexto): Record<string, unknown> {
   if (podeAdministrar(ctx) || ehPastor(ctx) || ehLiderLouvor(ctx)) return {};
   return {
@@ -48,7 +49,7 @@ export async function listar(ctx: Contexto, busca: string, arquivadas: boolean) 
   if (busca) filtros.push({ OR: [{ titulo: contem }, { artista: contem }, { tags: { some: { tag: { nome: contem } } } }] });
   const visibilidade = filtroVisibilidade(ctx);
   if (Object.keys(visibilidade).length) filtros.push(visibilidade);
-  return prisma.musica.findMany({
+  const lista = await prisma.musica.findMany({
     where: {
       igrejaId: ctx.igrejaId,
       ativa: !arquivadas,
@@ -60,6 +61,11 @@ export async function listar(ctx: Contexto, busca: string, arquivadas: boolean) 
     },
     orderBy: { titulo: "asc" },
   });
+  return lista.map((m) => ({
+    ...m,
+    titulo: normalizarNome(m.titulo),
+    artista: m.artista ? normalizarNome(m.artista) : m.artista,
+  }));
 }
 
 export async function obter(ctx: Contexto, id: string) {
@@ -70,11 +76,17 @@ export async function obter(ctx: Contexto, id: string) {
       grupos: { include: { grupo: { select: { id: true, nome: true } } } },
     },
   });
-  if (!m || !podeVerGrupos(ctx, m.grupos)) throw new HttpError(404, "Música não encontrada.");
-  return { ...m, tags: m.tags.map((t) => t.tag.nome).join(", "), grupos: m.grupos.map((g) => g.grupo) };
+  if (!m || !podeVerGrupos(ctx, m.grupos)) throw new HttpError(404, "Louvor não encontrado.");
+  return {
+    ...m,
+    titulo: normalizarNome(m.titulo),
+    artista: m.artista ? normalizarNome(m.artista) : m.artista,
+    tags: m.tags.map((t) => t.tag.nome).join(", "),
+    grupos: m.grupos.map((g) => g.grupo),
+  };
 }
 
-// Ranking das músicas mais usadas nos cultos (conta quantos eventos as têm no repertório),
+// Ranking dos louvores mais usados nos cultos (conta quantos eventos os têm no repertório),
 // respeitando a visibilidade por grupo de quem consulta.
 export async function maisUsadas(ctx: Contexto, limite: number) {
   const visibilidade = filtroVisibilidade(ctx);
@@ -104,7 +116,10 @@ export async function maisUsadas(ctx: Contexto, limite: number) {
       if (!ultimoUsoPorMusica.has(u.musicaId)) ultimoUsoPorMusica.set(u.musicaId, u.evento.dataHora);
   }
   return musicas.map((m) => ({
-    id: m.id, titulo: m.titulo, artista: m.artista, tomOriginal: m.tomOriginal, bpm: m.bpm,
+    id: m.id,
+    titulo: normalizarNome(m.titulo),
+    artista: m.artista ? normalizarNome(m.artista) : m.artista,
+    tomOriginal: m.tomOriginal, bpm: m.bpm,
     grupos: m.grupos.map((g) => g.grupo),
     usos: m._count.eventos,
     ultimoUso: ultimoUsoPorMusica.get(m.id) ?? null,
@@ -116,10 +131,10 @@ export async function salvar(ctx: Contexto, dados: unknown, id?: string) {
   const { tags, grupoIds, ...campos } = musicaSchema.parse(dados);
   if (id) await obter(ctx, id); // garante que é da mesma igreja (e visível ao usuário)
 
-  // Atribuir música a grupos de louvor: somente administrador/pastor.
+  // Atribuir louvor a grupos de louvor: somente administrador/pastor.
   let gruposUnicos: string[] | undefined;
   if (grupoIds !== undefined) {
-    exigir(podeAdministrar(ctx), "Só administrador ou pastor pode atribuir músicas a grupos de louvor.");
+    exigir(podeAdministrar(ctx), "Só administrador ou pastor pode atribuir louvores aos grupos de louvor.");
     gruposUnicos = [...new Set(grupoIds)];
     if (gruposUnicos.length
       && (await prisma.grupo.count({ where: { id: { in: gruposUnicos }, area: { igrejaId: ctx.igrejaId } } })) !== gruposUnicos.length)
@@ -170,7 +185,7 @@ const importacaoSchema = z.object({
     linkSpotify: z.string().trim().max(500).optional(),
     tags: z.array(z.string().trim().max(80)).max(30).optional(),
     ativa: z.boolean().optional(),
-  }).passthrough()).min(1, "Nenhuma música para importar").max(1000),
+  }).passthrough()).min(1, "Nenhum louvor para importar").max(1000),
 });
 
 // Importação em lote (ex.: exportação do HolyLyrics convertida no navegador).
@@ -178,8 +193,8 @@ const importacaoSchema = z.object({
 // "atualizar" grava os campos preenchidos por cima das existentes.
 export async function importar(ctx: Contexto, dados: unknown) {
   // Importação em lote do HolyLyrics: somente administrador/pastor
-  // (líder continua podendo criar/editar músicas uma a uma).
-  exigir(podeAdministrar(ctx), "Só administrador ou pastor pode importar músicas do HolyLyrics.");
+  // (líder continua podendo criar/editar louvores um a um).
+  exigir(podeAdministrar(ctx), "Só administrador ou pastor pode importar louvores do HolyLyrics.");
   const { modo, musicas } = importacaoSchema.parse(dados);
 
   const existentes = await prisma.musica.findMany({

@@ -3,7 +3,7 @@ import { comBase } from "@/lib/ui";
 import { prisma } from "@/lib/prisma";
 import MenuPrincipal from "./MenuPrincipal";
 
-export const metadata = { title: "Escala Igreja", description: "Escalas, cultos e músicas da igreja" };
+export const metadata = { title: "Escala Igreja", description: "Escalas, cultos e louvores da igreja" };
 export const dynamic = "force-dynamic"; // o logo vem do banco
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

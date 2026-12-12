@@ -337,6 +337,7 @@ model Evento {
 model EventoGrupo {
   eventoId String @map("evento_id")
   grupoId  String @map("grupo_id")
+  ordem    Int    @default(0) // ordem de apresentação do grupo neste culto
   evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   grupo    Grupo  @relation(fields: [grupoId], references: [id])
   @@id([eventoId, grupoId])

@@ -44,7 +44,7 @@ export default function Musicas() {
         candidatas.push(...lidas);
       }
       if (!candidatas.length) {
-        setImportMsg({ ok: false, texto: "Nenhuma música encontrada nos arquivos selecionados. Use a exportação em lote do HolyLyrics (JSON ou TXT)." });
+        setImportMsg({ ok: false, texto: "Nenhum louvor encontrado nos arquivos selecionados. Use a exportação em lote do HolyLyrics (JSON ou TXT)." });
         return;
       }
       let criadas = 0, atualizadas = 0, puladas = 0, totalErros = 0;
@@ -79,18 +79,18 @@ export default function Musicas() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">Músicas</h1>
+        <h1 className="text-xl font-bold">Louvores</h1>
         <div className="flex gap-2">
           <a href={comBase("/mais-usadas")} className={`${botaoSecundario} inline-block`}>Mais utilizadas</a>
           {dados?.podeEditar && (
-            <a href={comBase("/musicas/nova")} className={`${botao} inline-block`}>Nova música</a>
+            <a href={comBase("/musicas/nova")} className={`${botao} inline-block`}>Novo louvor</a>
           )}
         </div>
       </div>
       {dados?.gestor && (
         <section className={`${cartao} space-y-3`}>
-          <h2 className="text-base font-bold text-[#1e3a8a]">Importar músicas (HolyLyrics)</h2>
-          <p className="text-sm text-gray-500">Área do administrador/pastor. Líderes cadastram e editam músicas uma a uma.</p>
+          <h2 className="text-base font-bold text-[#1e3a8a]">Importar louvores (HolyLyrics)</h2>
+          <p className="text-sm text-gray-500">Área do administrador/pastor. Líderes cadastram e editam louvores um a um.</p>
           <p className="text-sm text-gray-600">
             Exporte em lote no HolyLyrics (JSON ou TXT) e selecione os arquivos aqui.
             Duplicadas = mesmo título+artista já cadastrado.
@@ -140,15 +140,15 @@ export default function Musicas() {
         Ver arquivadas
       </label>
       {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800">{erro}</p>}
-      {!dados && !erro && <p className="text-sm text-gray-600">Carregando músicas…</p>}
+      {!dados && !erro && <p className="text-sm text-gray-600">Carregando louvores…</p>}
       {dados && dados.musicas.length === 0 && !erro && (
         <p className={cartao}>
-          {busca || arquivadas ? "Nenhuma música encontrada." : "Nenhuma música cadastrada ainda."}
+          {busca || arquivadas ? "Nenhum louvor encontrado." : "Nenhum louvor cadastrado ainda."}
         </p>
       )}
       {dados && dados.musicas.length > 0 && (
         <p className="text-sm text-gray-600">
-          {dados.musicas.length} música(s){busca ? " encontrada(s)" : ""} — toque para abrir.
+          {dados.musicas.length} louvor(es){busca ? " encontrada(s)" : ""} — toque para abrir.
         </p>
       )}
       <ul className="space-y-2">

@@ -1,4 +1,4 @@
-// Importação de músicas de arquivos do HolyLyrics (JSON/TXT) para o nosso cadastro.
+// Importação de louvores de arquivos do HolyLyrics (JSON/TXT) para o nosso cadastro.
 // Formatos aceitos:
 //  - JSON do HolyLyrics: objetos com title/artist/lyrics/songKey/bpm/note/vagalumeLink
 //    (nomes de campo do modelo deles), sozinho, em array ou dentro de { songs: [...] }.

@@ -15,7 +15,7 @@ type Evento = {
   id: string; titulo: string; dataHora: string; remoto?: boolean;
   escalas: MinhaEscala[];
   musicas: Repertorio[];
-  grupos: { grupo: { id: string; nome: string } }[];
+  grupos: { ordem?: number; grupo: { id: string; nome: string } }[];
 };
 
 const quando = new Intl.DateTimeFormat("pt-BR", {
@@ -111,11 +111,14 @@ export default function MinhasEscalas() {
             <p className="mt-1 text-sm text-gray-500">Repertório ainda não definido para este culto.</p>
           ) : (
             <>
-              {(e.grupos ?? []).map((g) => {
+              {(e.grupos ?? []).map((g, idxGrupo) => {
                 const itens = e.musicas.filter((i) => i.grupoId === g.grupo.id);
                 return (
                   <div key={g.grupo.id} className="mt-2">
-                    <h4 className="font-bold text-gray-700">{g.grupo.nome}</h4>
+                    <h4 className="font-bold text-gray-700">
+                      <span className={`${selo} mr-1 bg-indigo-100 text-indigo-800`}>{idxGrupo + 1}º</span>
+                      {g.grupo.nome}
+                    </h4>
                     {itens.length > 0 ? (
                       <ol className="mt-1 space-y-1.5">
                         {itens.map((item, idx) => (

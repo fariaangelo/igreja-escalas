@@ -35,10 +35,10 @@ no `.env` (obrigatória — o seed falha sem ela). **Nunca use o seed em produç
 
 | Papel | O que pode |
 |---|---|
-| **Administrador** | Tudo: contas/membros, convites, senha temporária, configurações da igreja/logo/e-mail, cultos-modelo, áreas, grupos, funções, regras, gerar a escala do mês, escalar em qualquer área, importar HolyLyrics, atribuir músicas/membros a grupos |
-| **Pastor** | Acompanha tudo (vê todas as músicas e escalas), edita louvores e mexe nas escalas; **não** altera configurações/contas (só leitura em Configurações) |
+| **Administrador** | Tudo: contas/membros, convites, senha temporária, configurações da igreja/logo/e-mail, cultos-modelo, áreas, grupos, funções, regras, gerar a escala do mês, escalar em qualquer área, importar HolyLyrics, atribuir louvores/membros a grupos |
+| **Pastor** | Acompanha tudo (vê todos os louvores e escalas), edita louvores e mexe nas escalas; **não** altera configurações/contas (só leitura em Configurações) |
 | **Líder de louvor** | Louvores (criar/editar, sem importar em lote), funções das áreas de louvor, regras e escalas/repertório dos cultos com grupos de louvor, indisponibilidade dos membros dos grupos |
-| **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera; cadastra/edita músicas |
+| **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera; cadastra/edita louvores |
 | **Coordenador de área** | Escala e funções da sua área |
 | **Membro** | Vê suas escalas e louvores (Minhas escalas), confirma/recusa a própria escala, lança as próprias indisponibilidades, edita o próprio perfil e pode excluir a própria conta |
 
@@ -63,16 +63,21 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   manual (gestor, pastor, líder de louvor,
   coordenador da área ou líder de grupo do culto; valida função cadastrada, vaga completa —
   ajustável com −/+ por culto — duplicidade e indisponibilidade), seleção dos **grupos de
-  louvor do culto** (2–3 no domingo) com **até 3 louvores por grupo** em ordem, edição de
+  louvor do culto** (2–3 no domingo) com **ordem de apresentação editável** (↑/↓ em cada
+  grupo) e **até 3 louvores por grupo** em ordem. **Vocal é liberado**: dá para adicionar
+  vários vocais no mesmo culto (cada grupo tem vários), sem o teto da quantidade da vaga
+  na atribuição manual; em regra FIXA todos os vocais da regra entram na geração. Edição de
   **data/horário/local/link** de qualquer culto já gerado, e confirmação/recusa **somente
   pelo próprio escalado**, com motivo opcional na recusa.
 - **Minhas escalas (`/minhas-escalas`)** — próximos cultos do membro, com suas funções/status
-  e os louvores de cada grupo para ensaiar (letra/cifra no detalhe da música).
-- **Buscar letra ou colar cifra** — no cadastro da música: busca de letra por
+  e os louvores de cada grupo para ensaiar (letra/cifra no detalhe do louvor).
+- **Buscar letra ou colar cifra** — no cadastro do louvor: busca de letra por
   título+artista (API aberta lyrics.ovh) ou **colar manualmente o texto da cifra copiada**
   de um app/site, com separação automática letra/cifra e detecção do tom. Não há busca por
-  link do CifraClub (a leitura automática da página trazia a página inteira). Na leitura da
-  música, o celular mostra botões grandes **Música/Cifra** em largura total, como no desktop.
+  link do CifraClub (a leitura automática da página trazia a página inteira). Na leitura do
+  louvor, o celular mostra botões grandes **Louvor/Cifra** em largura total, como no desktop.
+  Título e artista são normalizados ao salvar/importar — primeira letra maiúscula e demais
+  minúsculas, mantendo **Deus** sempre com D maiúsculo.
   Importação em lote do HolyLyrics é exclusiva do administrador (ver abaixo).
 - **Regras de escala (`/config/regras`)** — quem é escalado automaticamente por culto + função:
   fixo ou rodízio (unidade por culto/fim de semana, a cada N semanas, data âncora), grupo
@@ -130,20 +135,20 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 4. **Membros** — convide por link individual ou link para grupo (entra como membro) ou cadastre direto (com e-mail real); depois, na edição do membro, marque **funções e grupos** dele (pode ser mais de um de cada) e o papel (pastor/líder/admin).
 5. **Grupos de louvor** — crie os grupos (ex.: Boa Obra, Altares) e confira os membros/líderes.
 6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
-7. **Músicas** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada música, o administrador atribui o(s) grupo(s) que a enxergam.
+7. **Louvores** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada louvor, o administrador atribui o(s) grupo(s) que o enxergam.
 8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
 9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto**, escale as pessoas, adicione até **3 louvores por grupo** e ajuste data/horário se houver exceção (o novo dia passa a aparecer na lista).
 10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
 
-## Importar músicas do HolyLyrics
+## Importar louvores do HolyLyrics
 
 Não há API REST pública do HolyLyrics para terceiros (o plugin oficial é o
 presenter/stage via websocket; os arquivos locais `.dat` são binários/ofuscados).
 O caminho suportado é **exportar → importar arquivo**:
 
-1. No HolyLyrics (desktop), use a **exportação em lote de músicas** e exporte em
+1. No HolyLyrics (desktop), use a **exportação em lote de louvores** e exporte em
    JSON (formato HolyLyrics) ou TXT.
-2. No app, em **Músicas → Importar músicas (HolyLyrics)**, selecione os arquivos
+2. No app, em **Louvores → Importar louvores (HolyLyrics)**, selecione os arquivos
    `.json`/`.txt` e escolha o que fazer com duplicadas (mesmo título+artista,
    ignorando acento/caixa): **pular** ou **atualizar**.
 3. O parser (`src/lib/importar-musica.ts`) entende os campos do modelo deles

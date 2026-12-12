@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { botao, botaoSecundario, cartao, selo, iconeBtn, comBase } from "@/lib/ui";
 import { IconeBaixo, IconeCima, IconeLapiz, IconeX } from "@/lib/icones";
+import { ehFuncaoVocal } from "@/lib/vocal";
 
 type Escala = {
   id: string; usuarioId: string; funcaoId: string; status: string; motivo?: string | null;
@@ -17,7 +18,7 @@ type Evento = {
   local?: string | null; linkTransmissao?: string | null; observacoes?: string | null;
   vagas: { id?: string; funcaoId: string; quantidade: number; obrigatoria: boolean; funcao: { nome: string } }[];
   escalas: Escala[];
-  grupos?: { grupoId: string }[];
+  grupos?: { grupoId: string; ordem?: number }[];
   musicas?: RepertorioItem[];
   podeRepertorio?: boolean;
 };
@@ -112,6 +113,15 @@ export default function Escalas() {
     const atuais = (e.grupos ?? []).map((g) => g.grupoId);
     const grupoIds = marcado ? [...atuais, grupoId] : atuais.filter((id) => id !== grupoId);
     await enviarAcao({ acao: "definir_grupos", eventoId: e.id, grupoIds }, "Grupos do culto atualizados.");
+  }
+
+  async function moverGrupo(e: Evento, grupoId: string, direcao: -1 | 1) {
+    const grupoIds = (e.grupos ?? []).map((g) => g.grupoId);
+    const indice = grupoIds.indexOf(grupoId);
+    const outro = indice + direcao;
+    if (indice < 0 || outro < 0 || outro >= grupoIds.length) return;
+    [grupoIds[indice], grupoIds[outro]] = [grupoIds[outro], grupoIds[indice]];
+    await enviarAcao({ acao: "reordenar_grupos", eventoId: e.id, grupoIds }, "Ordem de apresentação dos grupos atualizada.");
   }
 
   async function removerMusica(item: RepertorioItem) {
@@ -366,7 +376,8 @@ export default function Escalas() {
           <div className="mt-3 space-y-2.5">
             {e.vagas.map((v) => {
               const daFuncao = e.escalas.filter((x) => x.funcaoId === v.funcaoId);
-              const completa = daFuncao.length >= (v.quantidade ?? 1);
+              const vocalLivre = ehFuncaoVocal(v.funcao.nome);
+              const completa = !vocalLivre && daFuncao.length >= (v.quantidade ?? 1);
               const candidatos = (usuariosEscala ?? []).filter((u) =>
                 u.funcoes.some((f) => f.funcaoId === v.funcaoId) && !daFuncao.some((x) => x.usuarioId === u.id));
               const chave = `${e.id}:${v.funcaoId}`;
@@ -376,8 +387,12 @@ export default function Escalas() {
                     <p className="font-bold">
                       {v.funcao.nome}
                       {v.obrigatoria && <span className="ml-1 text-xs font-semibold text-red-600">obrigatória</span>}
-                      <span className="ml-2 text-sm font-normal text-gray-500">{daFuncao.length}/{v.quantidade ?? 1}</span>
-                      {podeEscalarEsc && (
+                      <span className="ml-2 text-sm font-normal text-gray-500">
+                        {vocalLivre
+                          ? <>{daFuncao.length} escalado(s) · <span className="font-semibold text-indigo-700">sem limite</span></>
+                          : <>{daFuncao.length}/{v.quantidade ?? 1}</>}
+                      </span>
+                      {podeEscalarEsc && !vocalLivre && (
                         <span className="ml-2 inline-flex items-center gap-1 align-middle">
                           <button className="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-sm font-bold disabled:opacity-40"
                             disabled={daFuncao.length >= (v.quantidade ?? 1)}
@@ -436,7 +451,9 @@ export default function Escalas() {
                         <option value="">Escolher pessoa com {v.funcao.nome}…</option>
                         {candidatos.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
                       </select>
-                      <button className={botaoSecundario} onClick={() => void atribuir(e, v.funcaoId)}>Atribuir</button>
+                      <button className={botaoSecundario} onClick={() => void atribuir(e, v.funcaoId)}>
+                        {vocalLivre ? (daFuncao.length ? "Adicionar outro vocal" : "Adicionar vocal") : "Atribuir"}
+                      </button>
                     </div>
                   )}
                   {podeEscalarEsc && completa && <p className="mt-1.5 text-sm text-gray-500">Vaga completa.</p>}
@@ -483,7 +500,7 @@ export default function Escalas() {
               </p>
             )}
 
-            {(e.grupos ?? []).map((evG) => {
+            {(e.grupos ?? []).map((evG, idxGrupo) => {
               const nomeGrupo = gruposTodos.find((g) => g.id === evG.grupoId)?.nome ?? "Grupo";
               const itens = (e.musicas ?? []).filter((i) => i.grupoId === evG.grupoId);
               const chaveSel = `${e.id}:${evG.grupoId}`;
@@ -492,9 +509,30 @@ export default function Escalas() {
                 && !itens.some((i) => i.musica.id === m.id));
               return (
                 <div key={evG.grupoId} className="mt-3 rounded-xl border border-gray-200 p-3">
-                  <h4 className="font-bold">
-                    {nomeGrupo} <span className="text-sm font-normal text-gray-500">({itens.length}/3 louvores)</span>
-                  </h4>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="font-bold">
+                      <span className={`${selo} mr-1 bg-indigo-100 text-indigo-800`}>{idxGrupo + 1}º</span>
+                      {nomeGrupo} <span className="text-sm font-normal text-gray-500">({itens.length}/3 louvores)</span>
+                    </h4>
+                    {e.podeRepertorio && (e.grupos?.length ?? 0) > 1 && (
+                      <span className="flex shrink-0 gap-1">
+                        <button className={`${iconeBtn} p-1.5 disabled:opacity-40`} title="Subir na ordem de apresentação"
+                          aria-label={`Mover ${nomeGrupo} para cima na ordem de apresentação`}
+                          disabled={idxGrupo === 0} onClick={() => void moverGrupo(e, evG.grupoId, -1)}>
+                          <IconeCima />
+                        </button>
+                        <button className={`${iconeBtn} p-1.5 disabled:opacity-40`} title="Descer na ordem de apresentação"
+                          aria-label={`Mover ${nomeGrupo} para baixo na ordem de apresentação`}
+                          disabled={idxGrupo === (e.grupos?.length ?? 0) - 1} onClick={() => void moverGrupo(e, evG.grupoId, 1)}>
+                          <IconeBaixo />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    Ordem de apresentação: {idxGrupo + 1}º de {e.grupos?.length ?? 0}
+                    {e.podeRepertorio && (e.grupos?.length ?? 0) > 1 ? " — use ↑ e ↓ para reordenar." : "."}
+                  </p>
                   {itens.length > 0 ? (
                     <ol className="mt-2 space-y-1.5">
                       {itens.map((item, idx) => linhaRepertorio(e, item, idx, itens.length))}
