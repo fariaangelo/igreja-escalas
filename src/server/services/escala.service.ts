@@ -132,6 +132,51 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
 // derivados dos eventos cadastrados (inclusive excepcionais em outro dia da semana).
 export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
   const janela = janelaProximas4Semanas(agora);
+  // Completa automaticamente vagas que entraram no culto-modelo depois que o culto
+  // foi gerado (ex.: Violino cadastrado no modelo) — sem precisar gerar de novo.
+  // Não mexe em vagas já existentes nem nas quantidades ajustadas naquele culto.
+  const eventosJanela = await prisma.evento.findMany({
+    where: {
+      igrejaId: ctx.igrejaId, cancelado: false, modeloId: { not: null },
+      dataHora: { gte: agora, lt: janela.fim },
+    },
+    select: { id: true, modeloId: true },
+  });
+  if (eventosJanela.length) {
+    const modelos = await prisma.cultoModelo.findMany({
+      where: {
+        igrejaId: ctx.igrejaId, ativo: true,
+        id: { in: [...new Set(eventosJanela.map((e) => e.modeloId!).filter(Boolean))] },
+      },
+      include: { vagas: true },
+    });
+    const vagasPorModelo = new Map(modelos.map((m) => [m.id, m.vagas]));
+    const existentes = await prisma.eventoVaga.findMany({
+      where: { eventoId: { in: eventosJanela.map((e) => e.id) } },
+      select: { eventoId: true, funcaoId: true },
+    });
+    const idsPorEvento = new Map<string, Set<string>>();
+    for (const v of existentes) {
+      if (!idsPorEvento.has(v.eventoId)) idsPorEvento.set(v.eventoId, new Set());
+      idsPorEvento.get(v.eventoId)!.add(v.funcaoId);
+    }
+    const faltantes = eventosJanela.flatMap((e) =>
+      (e.modeloId ? vagasPorModelo.get(e.modeloId) ?? [] : [])
+        .filter((v) => !idsPorEvento.get(e.id)?.has(v.funcaoId))
+        .map((v) => ({
+          eventoId: e.id, funcaoId: v.funcaoId, quantidade: v.quantidade,
+          obrigatoria: v.obrigatoria, ativa: v.ativaPorPadrao,
+        })),
+    );
+    if (faltantes.length) {
+      await prisma.eventoVaga.createMany({ data: faltantes, skipDuplicates: true });
+      await registrarAuditoria({
+        usuarioId: ctx.id, entidade: "escala", entidadeId: `${janela.inicioISO}..${janela.fimISO}`,
+        acao: "sincronizar_vagas_modelo",
+        detalhes: { vagasAdicionadas: faltantes.length, eventos: [...new Set(faltantes.map((f) => f.eventoId))] },
+      });
+    }
+  }
   const eventos = await prisma.evento.findMany({
     where: { igrejaId: ctx.igrejaId, cancelado: false, dataHora: { gte: agora, lt: janela.fim } },
     orderBy: { dataHora: "asc" },

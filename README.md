@@ -167,7 +167,8 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 
 - A tela **Escalas** mostra somente as **próximas 4 semanas**, apenas nos dias com culto.
   O administrador gera o período em **Gerar próximas 4 semanas** a partir dos cultos-modelo
-  e das regras fixo/rodízio cadastradas.
+  e das regras fixo/rodízio cadastradas. Vagas que entrarem no modelo depois completam os
+  cultos já gerados automaticamente ao abrir Escalas (sem precisar gerar de novo).
 - Se um instrumento/função novo surgir (ex.: membro que toca violino), atribua a função à
   pessoa em **Membros** e **adicione a vaga direto naquele culto** em Escalas
   (“Adicionar função/instrumento a este culto”) — ou cadastre a vaga no culto-modelo e gere
