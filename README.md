@@ -51,8 +51,9 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 ## Funcionalidades atuais
 
 - **Configurações (`/config`)** — modelos de culto semanais (nome, dia, hora,
-  ativo/remoto, grupos que tocam por padrão e vagas por função com quantidade, obrigatória e
-  "ativa ao gerar"); ministérios/áreas e funções com criar, renomear e excluir (exclusão é
+  ativo/remoto, Santa Ceia do modelo quando toda ocorrência é Santa Ceia, grupos que tocam
+  por padrão e vagas por função com quantidade, obrigatória e "ativa ao gerar");
+  ministérios/áreas e funções com criar, renomear e excluir (exclusão é
   bloqueada quando o item está em uso em cultos/escalas); grupos de louvor; e vínculo
   pessoa × função (define quem pode ser escalado na função).
 - **Escalas (`/escalas`)** — **somente as próximas 4 semanas** (28 dias), sem cultos já
@@ -67,8 +68,12 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   grupo) e **até 3 louvores por grupo** em ordem. **Vocal é liberado**: dá para adicionar
   vários vocais no mesmo culto (cada grupo tem vários), sem o teto da quantidade da vaga
   na atribuição manual; em regra FIXA todos os vocais da regra entram na geração. Edição de
-  **data/horário/local/link** de qualquer culto já gerado, e confirmação/recusa **somente
-  pelo próprio escalado**, com motivo opcional na recusa.
+  **nome/data/horário/local/link** de qualquer culto já gerado (mover por feriado mantém
+  escala e louvores na nova data, sem o culto voltar na data original ao gerar de novo);
+  **Santa Ceia por culto específico** (ex.: último domingo do mês, marcada ao editar aquele
+  culto — não é regra fixa do app); administrador também pode **cadastrar culto avulso**
+  a partir de um modelo em outra data e **excluir um culto da programação** do mês.
+  Confirmação/recusa **somente pelo próprio escalado**, com motivo opcional na recusa.
 - **Minhas escalas (`/minhas-escalas`)** — próximos cultos do membro, com suas funções/status
   e os louvores de cada grupo para ensaiar (letra/cifra no detalhe do louvor).
 - **Buscar letra ou colar cifra** — no cadastro do louvor: busca de letra por
@@ -137,7 +142,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
 7. **Louvores** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada louvor, o administrador atribui o(s) grupo(s) que o enxergam.
 8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
-9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto**, escale as pessoas, adicione até **3 louvores por grupo** e ajuste data/horário se houver exceção (o novo dia passa a aparecer na lista).
+9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto** (com ordem de apresentação ↑/↓), escale as pessoas (Vocal liberado para vários), adicione até **3 louvores por grupo** e ajuste nome/data/horário se houver exceção — ex.: feriado movido de dia, culto excluído da programação, culto avulso cadastrado a partir do modelo ou marcação de **Santa Ceia naquele culto específico**.
 10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
 
 ## Importar louvores do HolyLyrics

@@ -14,7 +14,7 @@ type RepertorioItem = {
   musica: { id: string; titulo: string; artista: string | null; tomOriginal: string | null };
 };
 type Evento = {
-  id: string; titulo: string; dataHora: string; remoto?: boolean;
+  id: string; titulo: string; dataHora: string; remoto?: boolean; santaCeia?: boolean; modeloId?: string | null;
   local?: string | null; linkTransmissao?: string | null; observacoes?: string | null;
   vagas: { id?: string; funcaoId: string; quantidade: number; obrigatoria: boolean; funcao: { nome: string } }[];
   escalas: Escala[];
@@ -27,11 +27,14 @@ type MusicaDisp = {
   id: string; titulo: string; artista: string | null; tomOriginal: string | null;
   grupos?: { grupoId: string }[];
 };
+type ModeloRef = { id: string; nome: string; diaSemana: number; hora: string; remoto?: boolean; santaCeia?: boolean };
 type Dados = {
   eventos: Evento[]; usuarios: Usuario[]; musicas: MusicaDisp[]; grupos: { id: string; nome: string }[];
+  modelos?: ModeloRef[];
   euId: string; podeGerar: boolean; podeEscalar: boolean; gestor?: boolean;
   periodo?: { inicio: string; fim: string };
 };
+const DIAS_SEMANA_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 const diaLocal = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d);
 const horaLocal = (d: Date) => new Intl.DateTimeFormat("pt-BR", {
@@ -52,7 +55,9 @@ export default function Escalas() {
   const [musicaSelecionada, setMusicaSelecionada] = useState<Record<string, string>>({});
   const [diaSelecionado, setDiaSelecionado] = useState("");
   const [editandoEvento, setEditandoEvento] = useState<string | null>(null);
-  const [formEvento, setFormEvento] = useState({ data: "", hora: "", titulo: "", local: "", linkTransmissao: "", observacoes: "" });
+  const [formEvento, setFormEvento] = useState({ data: "", hora: "", titulo: "", santaCeia: false, local: "", linkTransmissao: "", observacoes: "" });
+  const [novoCultoAberto, setNovoCultoAberto] = useState(false);
+  const [novoCulto, setNovoCulto] = useState({ modeloId: "", titulo: "", data: "", hora: "19:30", santaCeia: false, local: "", observacoes: "" });
 
   const carregar = useCallback(async () => {
     const r = await fetchApi("/api/escalas");
@@ -83,6 +88,45 @@ export default function Escalas() {
     if (!r.ok) { setOk(false); setMsg(j.erro || "Não foi possível gerar."); }
     else setMsg(`${j.criados} culto(s) criado(s) nas próximas 4 semanas.`);
     await carregar();
+  }
+
+  function abrirNovoCulto() {
+    const modelo = dados?.modelos?.[0];
+    setNovoCulto({
+      modeloId: modelo?.id ?? "", titulo: modelo?.nome ?? "",
+      data: diaLocal(new Date()), hora: modelo?.hora ?? "19:30", santaCeia: !!modelo?.santaCeia,
+      local: "", observacoes: "",
+    });
+    setNovoCultoAberto((v) => !v);
+  }
+
+  function selecionarModeloNovo(modeloId: string) {
+    const modelo = dados?.modelos?.find((m) => m.id === modeloId);
+    setNovoCulto((p) => ({
+      ...p, modeloId,
+      titulo: modelo?.nome ?? p.titulo,
+      hora: modelo?.hora ?? p.hora,
+      santaCeia: !!modelo?.santaCeia,
+    }));
+  }
+
+  async function criarCultoAvulso() {
+    if (!novoCulto.modeloId) { setOk(false); setMsg("Escolha o culto-modelo para copiar grupos e vagas."); return; }
+    if (novoCulto.titulo.trim().length < 2) { setOk(false); setMsg("Informe o título do culto."); return; }
+    if (!novoCulto.data || !novoCulto.hora) { setOk(false); setMsg("Informe data e horário do culto."); return; }
+    if (await enviarAcao({
+      acao: "criar_evento", modeloId: novoCulto.modeloId, titulo: novoCulto.titulo.trim(),
+      data: novoCulto.data, hora: novoCulto.hora, santaCeia: novoCulto.santaCeia,
+      local: novoCulto.local.trim() || null, observacoes: novoCulto.observacoes.trim() || null,
+    }, "Culto cadastrado na programação.")) {
+      setNovoCultoAberto(false);
+      setDiaSelecionado(novoCulto.data);
+    }
+  }
+
+  async function excluirCulto(e: Evento) {
+    if (!window.confirm(`Excluir “${e.titulo}” (${diaLocal(new Date(e.dataHora))}) da programação?\n\nEle sai da escala e não voltará ao gerar as próximas 4 semanas. Para mudar de dia sem perder a escala, use Editar → alterar a data.`)) return;
+    if (await enviarAcao({ acao: "excluir_evento", eventoId: e.id }, "Culto excluído da programação.")) setDiaSelecionado("");
   }
 
   async function atribuir(e: Evento, funcaoId: string) {
@@ -142,7 +186,7 @@ export default function Escalas() {
     setEditandoEvento(e.id);
     const d = new Date(e.dataHora);
     setFormEvento({
-      data: diaLocal(d), hora: horaLocal(d), titulo: e.titulo,
+      data: diaLocal(d), hora: horaLocal(d), titulo: e.titulo, santaCeia: !!e.santaCeia,
       local: e.local ?? "", linkTransmissao: e.linkTransmissao ?? "", observacoes: e.observacoes ?? "",
     });
     setMsg("");
@@ -150,7 +194,7 @@ export default function Escalas() {
 
   async function salvarEdicao(e: Evento) {
     if (await enviarAcao({
-      acao: "editar_evento", eventoId: e.id, titulo: formEvento.titulo, data: formEvento.data, hora: formEvento.hora,
+      acao: "editar_evento", eventoId: e.id, titulo: formEvento.titulo, data: formEvento.data, hora: formEvento.hora, santaCeia: formEvento.santaCeia,
       local: formEvento.local.trim() || null, linkTransmissao: formEvento.linkTransmissao.trim() || null,
       observacoes: formEvento.observacoes.trim() || null,
     }, "Culto atualizado.")) {
@@ -248,9 +292,70 @@ export default function Escalas() {
           <p className="text-sm text-gray-500">Somente dias com culto — cultos já realizados não aparecem.</p>
         </div>
         {dados?.podeGerar && (
-          <button onClick={() => void gerar()} className={botao}>Gerar próximas 4 semanas</button>
+          <span className="flex flex-wrap gap-2">
+            <button onClick={() => void gerar()} className={botao}>Gerar próximas 4 semanas</button>
+            <button onClick={abrirNovoCulto} className={botaoSecundario} aria-expanded={novoCultoAberto}>Novo culto avulso</button>
+          </span>
         )}
       </section>
+
+      {dados?.gestor && novoCultoAberto && (
+        <section className={`${cartao} space-y-3`} aria-label="Novo culto avulso">
+          <div>
+            <h2 className="text-base font-bold text-[#1e3a8a]">Novo culto avulso</h2>
+            <p className="text-sm text-gray-600">
+              Para feriados e exceções: escolha o culto-modelo (copia grupos e vagas), ajuste nome, data, horário e Santa Ceia.
+              Para mover um culto já gerado sem duplicar, use o lápis Editar no próprio culto.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-modelo">Culto-modelo</label>
+              <select id="novo-modelo" className={campoEvento} value={novoCulto.modeloId}
+                onChange={(e) => selecionarModeloNovo(e.target.value)}>
+                <option value="">Escolha o modelo…</option>
+                {(dados.modelos ?? []).map((m) => (
+                  <option key={m.id} value={m.id}>{m.nome} ({DIAS_SEMANA_CURTO[m.diaSemana]} {m.hora}){m.santaCeia ? " · Santa Ceia" : ""}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-titulo">Nome do culto</label>
+              <input id="novo-titulo" className={campoEvento} value={novoCulto.titulo}
+                onChange={(e) => setNovoCulto({ ...novoCulto, titulo: e.target.value })} placeholder="Ex.: Culto de Natal" />
+              <label className="mt-2 flex items-center gap-2 font-medium">
+                <input type="checkbox" className="h-5 w-5" checked={novoCulto.santaCeia}
+                  onChange={(e) => setNovoCulto({ ...novoCulto, santaCeia: e.target.checked })} />
+                Santa Ceia neste culto
+              </label>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-data">Data</label>
+              <input id="novo-data" type="date" className={campoEvento} value={novoCulto.data}
+                onChange={(e) => setNovoCulto({ ...novoCulto, data: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-hora">Horário</label>
+              <input id="novo-hora" type="time" className={campoEvento} value={novoCulto.hora}
+                onChange={(e) => setNovoCulto({ ...novoCulto, hora: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-local">Local (opcional)</label>
+              <input id="novo-local" className={campoEvento} value={novoCulto.local}
+                onChange={(e) => setNovoCulto({ ...novoCulto, local: e.target.value })} placeholder="Ex.: Templo principal" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-obs">Observações (opcional)</label>
+              <input id="novo-obs" className={campoEvento} value={novoCulto.observacoes}
+                onChange={(e) => setNovoCulto({ ...novoCulto, observacoes: e.target.value })} placeholder="Ex.: antecipado por causa do feriado" />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className={botao} onClick={() => void criarCultoAvulso()}>Cadastrar culto</button>
+            <button className={botaoSecundario} onClick={() => setNovoCultoAberto(false)}>Cancelar</button>
+          </div>
+        </section>
+      )}
 
       <section className={`${cartao} space-y-2`} aria-label="Dias com culto nas próximas 4 semanas">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -282,7 +387,7 @@ export default function Escalas() {
                   </span>
                   {doDia.slice(0, 3).map((ev) => (
                     <span key={ev.id} className="mt-1 block truncate text-sm text-gray-600">
-                      {horaLocal(new Date(ev.dataHora))} · {ev.titulo}
+                      {horaLocal(new Date(ev.dataHora))} · {ev.titulo}{ev.santaCeia ? " · Santa Ceia" : ""}
                     </span>
                   ))}
                   {doDia.length > 3 && <span className="mt-1 block text-xs font-semibold text-gray-500">+{doDia.length - 3} culto(s)</span>}
@@ -316,6 +421,7 @@ export default function Escalas() {
             <div className="min-w-0">
               <h2 className="text-base font-bold">{e.titulo}
                 {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
+                {e.santaCeia && <span className={`${selo} ml-2 bg-amber-100 text-amber-800`}>Santa Ceia</span>}
               </h2>
               <p className="text-sm text-gray-600">{quando.format(new Date(e.dataHora))}</p>
               {e.local && <p className="text-sm text-gray-600">Local: {e.local}</p>}
@@ -326,19 +432,33 @@ export default function Escalas() {
               )}
               {e.observacoes && <p className="text-sm whitespace-pre-wrap text-gray-600">{e.observacoes}</p>}
             </div>
-            {e.podeRepertorio && editandoEvento !== e.id && (
-              <button className={iconeBtn} title="Editar data e horário" aria-label={`Editar ${e.titulo}`}
-                onClick={() => abrirEdicao(e)}>
-                <IconeLapiz />
-              </button>
-            )}
+            <span className="flex shrink-0 gap-1.5">
+              {e.podeRepertorio && editandoEvento !== e.id && (
+                <button className={iconeBtn} title="Editar nome, data, horário e Santa Ceia" aria-label={`Editar ${e.titulo}`}
+                  onClick={() => abrirEdicao(e)}>
+                  <IconeLapiz />
+                </button>
+              )}
+              {dados?.gestor && editandoEvento !== e.id && (
+                <button className={`${iconeBtn} text-red-600 hover:bg-red-50`} title="Excluir culto da programação"
+                  aria-label={`Excluir ${e.titulo} da programação`} onClick={() => void excluirCulto(e)}>
+                  <IconeX />
+                </button>
+              )}
+            </span>
           </div>
           {editandoEvento === e.id && (
             <div className="mt-3 grid gap-2 rounded-xl bg-gray-50 p-3">
               <div>
-                <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-titulo-${e.id}`}>Título</label>
+                <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-titulo-${e.id}`}>Nome do culto</label>
                 <input id={`ev-titulo-${e.id}`} className={campoEvento} value={formEvento.titulo}
                   onChange={(ev) => setFormEvento({ ...formEvento, titulo: ev.target.value })} />
+                <label className="mt-2 flex items-center gap-2 font-medium">
+                  <input type="checkbox" className="h-5 w-5" checked={formEvento.santaCeia}
+                    onChange={(ev) => setFormEvento({ ...formEvento, santaCeia: ev.target.checked })} />
+                  Santa Ceia neste culto
+                </label>
+                <p className="mt-1 text-sm text-gray-500">Para mover por feriado, troque a data abaixo — a escala e os louvores acompanham o culto.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>

@@ -49,7 +49,7 @@ const acao = z.discriminatedUnion("tipo", [
     tipo: z.literal("culto"), id: z.string().optional(), nome,
     diaSemana: z.number().int().min(0).max(6),
     hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido"),
-    remoto: z.boolean(), ativo: z.boolean(),
+    remoto: z.boolean(), ativo: z.boolean(), santaCeia: z.boolean().default(false),
     vagas: z.array(vagaInput).max(100),
     grupoIds: z.array(z.string()).default([]),
   }),

@@ -251,6 +251,7 @@ model CultoModelo {
   hora      String // "HH:mm" — configuração, não valor fixo no código
   remoto    Boolean @default(false)
   ativo     Boolean @default(true)
+  santaCeia Boolean @default(false) @map("santa_ceia") // toda ocorrência deste modelo é Santa Ceia
   igreja    Igreja  @relation(fields: [igrejaId], references: [id])
   grupos    CultoModeloGrupo[]
   vagas     CultoModeloVaga[]
@@ -323,6 +324,9 @@ model Evento {
   remoto          Boolean      @default(false)
   linkTransmissao String?      @map("link_transmissao")
   observacoes     String?      @db.Text // ex.: "Santa Ceia" no domingo
+  santaCeia       Boolean      @default(false) @map("santa_ceia") // esta ocorrência é Santa Ceia
+  cancelado       Boolean      @default(false) // excluído da programação (não volta na geração)
+  dataPrevista    DateTime     @db.Date @map("data_prevista") // data do modelo quando gerado (se mover, a vaga original continua ocupada)
   publicado       Boolean      @default(false)
   igreja          Igreja       @relation(fields: [igrejaId], references: [id])
   modelo          CultoModelo? @relation(fields: [modeloId], references: [id])

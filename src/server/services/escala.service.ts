@@ -11,6 +11,36 @@ import { dataLocalISO, janelaProximas4Semanas } from "@/lib/janela-escalas";
 import { ehFuncaoVocal } from "@/lib/vocal";
 import { normalizarNome } from "@/lib/normalizar-nome";
 
+type VagaModeloAuto = {
+  funcaoId: string; quantidade: number; ativaPorPadrao: boolean;
+  funcao: { nome: string };
+};
+type RegraModeloAuto = {
+  funcaoId: string; tipo: string; ancora: Date | null; aCadaSemanas: number;
+  pessoas: { usuarioId: string }[];
+};
+
+function montarEscalasAutomaticas(
+  vagas: VagaModeloAuto[],
+  regras: RegraModeloAuto[],
+  data: Date,
+  iso: string,
+  periodos: PeriodoIndisponivel[],
+) {
+  return vagas.filter((v) => v.ativaPorPadrao).flatMap((v) => {
+    const r = regras.find((x) => x.funcaoId === v.funcaoId);
+    if (!r || !r.pessoas.length) return [];
+    const pessoas = r.pessoas.map((p) => p.usuarioId);
+    const ini = r.tipo === "RODIZIO" ? indiceRodizio(data, r.ancora ?? data, r.aCadaSemanas, pessoas.length) : 0;
+    // Vocal em regra FIXA: todos os vocais da lista entram (cada grupo tem vários).
+    // Em RODIZIO, a quantidade da vaga continua definindo quantos são escolhidos.
+    const quantidade = ehFuncaoVocal(v.funcao.nome) && r.tipo === "FIXO" ? pessoas.length : v.quantidade;
+    return escolherPessoas(pessoas, ini, Math.min(quantidade, pessoas.length),
+      (usuarioId) => !indisponivelEm(periodos, usuarioId, iso))
+      .map((usuarioId) => ({ usuarioId, funcaoId: v.funcaoId }));
+  });
+}
+
 export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Date()) {
   exigir(podeAdministrar(ctx));
   const janela = janelaProximas4Semanas(agora);
@@ -42,28 +72,19 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
     for (const m of modelos.filter((x) => x.diaSemana === data.getUTCDay())) {
       const dataHora = new Date(`${iso}T${m.hora}:00-03:00`);
       if (dataHora < new Date()) continue;
-      // Não duplica: um culto por modelo por dia.
-      const inicioDia = new Date(`${iso}T00:00:00-03:00`);
+      // Não duplica pela data prevista do modelo: culto movido ou cancelado
+      // continua ocupando a vaga original e não é recriado na geração.
+      const inicioPrevisto = new Date(`${iso}T00:00:00Z`);
       const existe = await prisma.evento.count({
-        where: { modeloId: m.id, dataHora: { gte: inicioDia, lt: new Date(inicioDia.getTime() + 86_400_000) } },
+        where: { modeloId: m.id, dataPrevista: { gte: inicioPrevisto, lt: new Date(inicioPrevisto.getTime() + 86_400_000) } },
       });
       if (existe) continue;
 
-      const escalas = m.vagas.filter((v) => v.ativaPorPadrao).flatMap((v) => {
-        const r = m.regras.find((x) => x.funcaoId === v.funcaoId);
-        if (!r || !r.pessoas.length) return [];
-        const pessoas = r.pessoas.map((p) => p.usuarioId);
-        const ini = r.tipo === "RODIZIO" ? indiceRodizio(data, r.ancora ?? data, r.aCadaSemanas, pessoas.length) : 0;
-        // Vocal em regra FIXA: todos os vocais da lista entram (cada grupo tem vários).
-        // Em RODIZIO, a quantidade da vaga continua definindo quantos são escolhidos.
-        const quantidade = ehFuncaoVocal(v.funcao.nome) && r.tipo === "FIXO" ? pessoas.length : v.quantidade;
-        return escolherPessoas(pessoas, ini, Math.min(quantidade, pessoas.length),
-          (usuarioId) => !indisponivelEm(periodos, usuarioId, iso))
-          .map((usuarioId) => ({ usuarioId, funcaoId: v.funcaoId }));
-      });
+      const escalas = montarEscalasAutomaticas(m.vagas, m.regras, data, iso, periodos);
       await prisma.evento.create({
         data: {
-          igrejaId: ctx.igrejaId, modeloId: m.id, titulo: m.nome, dataHora, remoto: m.remoto,
+          igrejaId: ctx.igrejaId, modeloId: m.id, titulo: m.nome, dataHora,
+          dataPrevista: inicioPrevisto, santaCeia: m.santaCeia, remoto: m.remoto,
           grupos: { create: m.grupos.map((g, idx) => ({ grupoId: g.grupoId, ordem: idx })) },
           vagas: { create: m.vagas.map((v) => ({ funcaoId: v.funcaoId, quantidade: v.quantidade, obrigatoria: v.obrigatoria, ativa: v.ativaPorPadrao })) },
           escalas: { create: escalas },
@@ -84,7 +105,7 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
 export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
   const janela = janelaProximas4Semanas(agora);
   const eventos = await prisma.evento.findMany({
-    where: { igrejaId: ctx.igrejaId, dataHora: { gte: agora, lt: janela.fim } },
+    where: { igrejaId: ctx.igrejaId, cancelado: false, dataHora: { gte: agora, lt: janela.fim } },
     orderBy: { dataHora: "asc" },
     include: {
       vagas: { where: { ativa: true }, include: { funcao: true } },
@@ -200,12 +221,12 @@ export async function ajustarVaga(
   return atualizada;
 }
 
-// Edita um culto já gerado: data, horário, título, local, link e observações.
+// Edita um culto já gerado: data, horário, título, Santa Ceia, local, link e observações.
 // Quem pode: gestor, pastor, líder de louvor ou líder de um dos grupos do culto
 // (a mesma permissão de montar o repertório — exigirPodeRepertorio).
 export async function editarEvento(
   ctx: Contexto,
-  dados: { eventoId: string; titulo?: string; data: string; hora: string; local?: string | null; linkTransmissao?: string | null; observacoes?: string | null },
+  dados: { eventoId: string; titulo?: string; data: string; hora: string; santaCeia?: boolean; local?: string | null; linkTransmissao?: string | null; observacoes?: string | null },
 ) {
   const evento = await prisma.evento.findFirst({
     where: { id: dados.eventoId, igrejaId: ctx.igrejaId },
@@ -219,22 +240,135 @@ export async function editarEvento(
   if (Number.isNaN(dataHora.getTime())) throw new HttpError(400, "Data ou horário inválidos.");
   const titulo = dados.titulo?.trim();
   if (titulo !== undefined && titulo.length < 2) throw new HttpError(400, "Informe o título do culto.");
+  // Mover para um dia em que este mesmo modelo já tem culto criaria duplicidade.
+  if (evento.modeloId) {
+    const inicioDia = new Date(`${dados.data}T00:00:00-03:00`);
+    const existeNoDia = await prisma.evento.count({
+      where: {
+        modeloId: evento.modeloId, id: { not: evento.id }, cancelado: false,
+        dataHora: { gte: inicioDia, lt: new Date(inicioDia.getTime() + 86_400_000) },
+      },
+    });
+    if (existeNoDia)
+      throw new HttpError(409, "Já existe um culto deste modelo neste dia. Exclua um deles ou escolha outra data.");
+  }
   const atualizado = await prisma.evento.update({
     where: { id: evento.id },
     data: {
       dataHora,
       ...(titulo ? { titulo } : {}),
+      ...(dados.santaCeia !== undefined ? { santaCeia: dados.santaCeia } : {}),
       ...(dados.local !== undefined ? { local: dados.local?.trim() || null } : {}),
       ...(dados.linkTransmissao !== undefined ? { linkTransmissao: dados.linkTransmissao?.trim() || null } : {}),
       ...(dados.observacoes !== undefined ? { observacoes: dados.observacoes?.trim() || null } : {}),
     },
-    select: { id: true, titulo: true, dataHora: true, local: true, linkTransmissao: true, observacoes: true, remoto: true },
+    select: {
+      id: true, titulo: true, dataHora: true, dataPrevista: true, santaCeia: true, cancelado: true,
+      modeloId: true, local: true, linkTransmissao: true, observacoes: true, remoto: true,
+    },
   });
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "evento", entidadeId: evento.id, acao: "editar",
-    detalhes: { de: evento.dataHora.toISOString(), para: dataHora.toISOString() },
+    detalhes: { de: evento.dataHora.toISOString(), para: dataHora.toISOString(), santaCeia: atualizado.santaCeia },
   });
   return atualizado;
+}
+
+// Culto avulso/excepcional a partir de um culto-modelo (ex.: feriado movido para
+// outro dia da semana): copia grupos, vagas e regras do modelo para a data pedida.
+// Cadastrar/excluir da programação é só do administrador.
+export async function criarEventoAvulso(
+  ctx: Contexto,
+  dados: {
+    modeloId: string; titulo?: string; data: string; hora: string; santaCeia?: boolean;
+    local?: string | null; linkTransmissao?: string | null; observacoes?: string | null;
+  },
+) {
+  exigir(podeAdministrar(ctx), "Só o administrador pode cadastrar cultos na programação.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.data) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(dados.hora))
+    throw new HttpError(400, "Data ou horário inválidos.");
+  const dataHora = new Date(`${dados.data}T${dados.hora}:00-03:00`);
+  if (Number.isNaN(dataHora.getTime())) throw new HttpError(400, "Data ou horário inválidos.");
+  if (dataHora < new Date()) throw new HttpError(400, "Escolha uma data/horário que ainda não passou.");
+  const titulo = dados.titulo?.trim() || "";
+  if (titulo && titulo.length < 2) throw new HttpError(400, "Informe o título do culto.");
+
+  const modelo = await prisma.cultoModelo.findFirst({
+    where: { id: dados.modeloId, igrejaId: ctx.igrejaId, ativo: true },
+    include: {
+      grupos: true,
+      vagas: { include: { funcao: { select: { nome: true } } } },
+      regras: { include: { pessoas: { orderBy: { ordem: "asc" } } } },
+    },
+  });
+  if (!modelo) throw new HttpError(404, "Culto-modelo não encontrado.");
+
+  const inicioPrevisto = new Date(`${dados.data}T00:00:00Z`);
+  const inicioDia = new Date(`${dados.data}T00:00:00-03:00`);
+  const [jaExisteNaData, jaExisteNoDia] = await Promise.all([
+    prisma.evento.count({
+      where: { modeloId: modelo.id, dataPrevista: { gte: inicioPrevisto, lt: new Date(inicioPrevisto.getTime() + 86_400_000) } },
+    }),
+    prisma.evento.count({
+      where: {
+        modeloId: modelo.id, cancelado: false,
+        dataHora: { gte: inicioDia, lt: new Date(inicioDia.getTime() + 86_400_000) },
+      },
+    }),
+  ]);
+  if (jaExisteNaData || jaExisteNoDia)
+    throw new HttpError(409, "Já existe um culto deste modelo nesta data. Edite ou mova o existente em vez de criar outro.");
+
+  const dia = new Date(`${dados.data}T00:00:00Z`);
+  const brutas = await prisma.indisponibilidade.findMany({
+    where: { usuario: { igrejaId: ctx.igrejaId }, dataInicio: { lte: dia }, dataFim: { gte: dia } },
+    select: { usuarioId: true, dataInicio: true, dataFim: true },
+  });
+  const periodos: PeriodoIndisponivel[] = brutas.map((p) => ({
+    usuarioId: p.usuarioId,
+    inicio: p.dataInicio.toISOString().slice(0, 10),
+    fim: p.dataFim.toISOString().slice(0, 10),
+  }));
+  const escalas = montarEscalasAutomaticas(modelo.vagas, modelo.regras, dia, dados.data, periodos);
+  const evento = await prisma.evento.create({
+    data: {
+      igrejaId: ctx.igrejaId, modeloId: modelo.id, titulo: titulo || modelo.nome, dataHora,
+      dataPrevista: inicioPrevisto, santaCeia: dados.santaCeia ?? modelo.santaCeia, remoto: modelo.remoto,
+      local: dados.local?.trim() || null, linkTransmissao: dados.linkTransmissao?.trim() || null,
+      observacoes: dados.observacoes?.trim() || null,
+      grupos: { create: modelo.grupos.map((g, idx) => ({ grupoId: g.grupoId, ordem: idx })) },
+      vagas: {
+        create: modelo.vagas.map((v) => ({
+          funcaoId: v.funcaoId, quantidade: v.quantidade, obrigatoria: v.obrigatoria, ativa: v.ativaPorPadrao,
+        })),
+      },
+      escalas: { create: escalas },
+    },
+    select: { id: true, titulo: true, dataHora: true, dataPrevista: true, santaCeia: true, modeloId: true },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "evento", entidadeId: evento.id, acao: "criar_avulso",
+    detalhes: { modeloId: modelo.id, dataHora: evento.dataHora.toISOString(), santaCeia: evento.santaCeia },
+  });
+  return evento;
+}
+
+// Exclui um culto da programação (cancelamento lógico): ele sai da tela e a
+// geração não o recria na data prevista. Só o administrador.
+export async function excluirEventoProgramacao(ctx: Contexto, eventoId: string) {
+  exigir(podeAdministrar(ctx), "Só o administrador pode excluir cultos da programação.");
+  const evento = await prisma.evento.findFirst({ where: { id: eventoId, igrejaId: ctx.igrejaId, cancelado: false } });
+  if (!evento) throw new HttpError(404, "Culto não encontrado.");
+  const excluido = await prisma.evento.update({
+    where: { id: evento.id },
+    data: { cancelado: true },
+    select: { id: true, titulo: true, dataHora: true, dataPrevista: true, santaCeia: true, modeloId: true },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "evento", entidadeId: evento.id, acao: "excluir_programacao",
+    detalhes: { titulo: evento.titulo, dataHora: evento.dataHora.toISOString(), dataPrevista: evento.dataPrevista.toISOString().slice(0, 10) },
+  });
+  return excluido;
 }
 
 export async function remover(ctx: Contexto, escalaId: string) {
@@ -471,6 +605,7 @@ export async function listarMinhasEscalas(ctx: Contexto) {
   const eventos = await prisma.evento.findMany({
     where: {
       igrejaId: ctx.igrejaId,
+      cancelado: false,
       dataHora: { gte: inicio },
       escalas: { some: { usuarioId: ctx.id } },
     },

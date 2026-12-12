@@ -4,7 +4,8 @@ import { rota, lerJson } from "@/server/http";
 import { exigirUsuario } from "@/server/auth/session";
 import { podeAdministrar, ehPastor, ehLiderLouvor, ehLiderDeAlgum } from "@/server/auth/permissoes";
 import {
-  ajustarVaga, adicionarMusicaAoCulto, atribuir, definirGruposDoCulto, editarEvento, gerarProximas4Semanas, listarProximas,
+  ajustarVaga, adicionarMusicaAoCulto, atribuir, criarEventoAvulso, definirGruposDoCulto, editarEvento, excluirEventoProgramacao,
+  gerarProximas4Semanas, listarProximas,
   moverMusicaDoCulto, podeMontarRepertorio, remover, removerMusicaDoCulto, reordenarGruposDoCulto, responder,
 } from "@/server/services/escala.service";
 
@@ -16,12 +17,23 @@ const acao = z.discriminatedUnion("acao", [
     acao: z.literal("ajustar_vaga"), eventoId: z.string(), funcaoId: z.string(),
     quantidade: z.number().int().min(1).max(20),
   }),
+  z.object({
+    acao: z.literal("criar_evento"), modeloId: z.string().min(1),
+    titulo: z.string().trim().min(2).max(200).optional(),
+    data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    santaCeia: z.boolean().optional(),
+    local: z.string().trim().max(200).nullable().optional(),
+    linkTransmissao: z.string().trim().max(500).nullable().optional(),
+    observacoes: z.string().trim().max(2000).nullable().optional(),
+  }),
+  z.object({ acao: z.literal("excluir_evento"), eventoId: z.string() }),
   z.object({ acao: z.literal("definir_grupos"), eventoId: z.string(), grupoIds: z.array(z.string()).max(10) }),
   z.object({ acao: z.literal("reordenar_grupos"), eventoId: z.string(), grupoIds: z.array(z.string()).max(10) }),
   z.object({
     acao: z.literal("editar_evento"), eventoId: z.string(),
     titulo: z.string().trim().min(2).max(200).optional(),
     data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    santaCeia: z.boolean().optional(),
     local: z.string().trim().max(200).nullable().optional(),
     linkTransmissao: z.string().trim().max(500).nullable().optional(),
     observacoes: z.string().trim().max(2000).nullable().optional(),
@@ -45,7 +57,7 @@ const acao = z.discriminatedUnion("acao", [
 export const GET = rota(async (req: Request) => {
   const ctx = await exigirUsuario();
   const gestor = podeAdministrar(ctx);
-  const [listagem, usuarios, gruposTodos, todasMusicas] = await Promise.all([
+  const [listagem, usuarios, gruposTodos, todasMusicas, modelos] = await Promise.all([
     listarProximas(ctx),
     prisma.usuario.findMany({
       where: { igrejaId: ctx.igrejaId, ativo: true }, orderBy: { nome: "asc" },
@@ -62,6 +74,10 @@ export const GET = rota(async (req: Request) => {
         grupos: { select: { grupoId: true } },
       },
     }),
+    prisma.cultoModelo.findMany({
+      where: { igrejaId: ctx.igrejaId, ativo: true }, orderBy: [{ diaSemana: "asc" }, { hora: "asc" }],
+      select: { id: true, nome: true, diaSemana: true, hora: true, remoto: true, santaCeia: true },
+    }),
   ]);
   // Louvores que este usuário pode pôr no repertório (respeita a visibilidade por grupo).
   const musicas = todasMusicas.filter((m) =>
@@ -71,7 +87,7 @@ export const GET = rota(async (req: Request) => {
     podeRepertorio: podeMontarRepertorio(ctx, e.grupos.map((g) => g.grupoId)),
   }));
   return Response.json({
-    eventos, periodo: listagem.periodo, usuarios, musicas, grupos: gruposTodos, euId: ctx.id, gestor,
+    eventos, periodo: listagem.periodo, usuarios, musicas, grupos: gruposTodos, modelos, euId: ctx.id, gestor,
     podeGerar: gestor,
     podeEscalar: gestor || ehPastor(ctx) || ehLiderLouvor(ctx) || ehLiderDeAlgum(ctx) || Object.values(ctx.areas).includes("COORDENADOR"),
   });
@@ -86,6 +102,8 @@ export const POST = rota(async (req: Request) => {
     case "gerar": return Response.json(await gerarProximas4Semanas(ctx));
     case "atribuir": return Response.json(await atribuir(ctx, d), { status: 201 });
     case "remover": return Response.json(await remover(ctx, d.escalaId));
+    case "criar_evento": return Response.json(await criarEventoAvulso(ctx, d), { status: 201 });
+    case "excluir_evento": return Response.json(await excluirEventoProgramacao(ctx, d.eventoId));
     case "ajustar_vaga": return Response.json(await ajustarVaga(ctx, d));
     case "definir_grupos": return Response.json(await definirGruposDoCulto(ctx, d));
     case "reordenar_grupos": return Response.json(await reordenarGruposDoCulto(ctx, d));

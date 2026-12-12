@@ -12,7 +12,7 @@ type Repertorio = {
   musica: { id: string; titulo: string; artista: string | null; tomOriginal: string | null };
 };
 type Evento = {
-  id: string; titulo: string; dataHora: string; remoto?: boolean;
+  id: string; titulo: string; dataHora: string; remoto?: boolean; santaCeia?: boolean;
   escalas: MinhaEscala[];
   musicas: Repertorio[];
   grupos: { ordem?: number; grupo: { id: string; nome: string } }[];
@@ -79,6 +79,7 @@ export default function MinhasEscalas() {
             <h2 className="text-base font-bold">
               {e.titulo}
               {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
+              {e.santaCeia && <span className={`${selo} ml-2 bg-amber-100 text-amber-800`}>Santa Ceia</span>}
             </h2>
             <p className="text-sm text-gray-600">{quando.format(new Date(e.dataHora))}</p>
           </div>

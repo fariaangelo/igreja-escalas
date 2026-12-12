@@ -7,7 +7,7 @@ import Logo from "./Logo";
 
 type Vaga = { funcaoId: string; quantidade: number; obrigatoria: boolean; ativaPorPadrao: boolean };
 type Culto = {
-  id?: string; nome: string; diaSemana: number; hora: string; remoto: boolean; ativo: boolean;
+  id?: string; nome: string; diaSemana: number; hora: string; remoto: boolean; ativo: boolean; santaCeia?: boolean;
   vagas: Vaga[]; grupoIds?: string[]; grupos?: { grupoId: string }[];
 };
 type Funcao = { id: string; nome: string; usuarios?: { usuarioId: string }[] };
@@ -21,7 +21,7 @@ type Dados = {
 };
 
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const NOVO: Culto = { nome: "", diaSemana: 0, hora: "19:30", remoto: false, ativo: true, vagas: [], grupoIds: [] };
+const NOVO: Culto = { nome: "", diaSemana: 0, hora: "19:30", remoto: false, ativo: true, santaCeia: false, vagas: [], grupoIds: [] };
 const entradaNum = "w-20 rounded-lg border border-gray-300 bg-white px-2 py-2 text-center shadow-sm";
 const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
@@ -163,6 +163,7 @@ export default function Config() {
               <p className="font-bold">{x.nome}{" "}
                 <span className={`${selo} ${x.ativo ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`}>{x.ativo ? "Ativo" : "Inativo"}</span>
                 {x.remoto && <span className={`${selo} ml-1 bg-sky-100 text-sky-800`}>Online</span>}
+                {x.santaCeia && <span className={`${selo} ml-1 bg-amber-100 text-amber-800`}>Santa Ceia</span>}
               </p>
               <p className="text-sm text-gray-600">
                 {DIAS[x.diaSemana]} às {x.hora} · {x.vagas.length} função(ões) com vaga
@@ -182,6 +183,15 @@ export default function Config() {
             <div>
               <label className={rotulo} htmlFor="culto-nome">Nome do culto</label>
               <input id="culto-nome" className={campo} placeholder="Ex.: Culto de Domingo" value={c.nome} onChange={(e) => setC({ ...c, nome: e.target.value })} />
+              <label className="mt-2 flex items-center gap-2 font-medium">
+                <input type="checkbox" className="h-5 w-5" checked={!!c.santaCeia}
+                  onChange={(e) => setC({ ...c, santaCeia: e.target.checked })} />
+                Santa Ceia neste culto-modelo
+              </label>
+              <p className="mt-1 text-sm text-gray-500">
+                Marque aqui só se toda ocorrência deste modelo for Santa Ceia. Para um domingo específico
+                (ex.: último domingo do mês), marque “Santa Ceia” ao editar aquele culto em Escalas.
+              </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
