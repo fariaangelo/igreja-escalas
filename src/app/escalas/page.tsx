@@ -29,14 +29,13 @@ type MusicaDisp = {
 type Dados = {
   eventos: Evento[]; usuarios: Usuario[]; musicas: MusicaDisp[]; grupos: { id: string; nome: string }[];
   euId: string; podeGerar: boolean; podeEscalar: boolean; gestor?: boolean;
+  periodo?: { inicio: string; fim: string };
 };
 
 const diaLocal = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d);
 const horaLocal = (d: Date) => new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo",
 }).format(d);
-const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
 const quando = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const STATUS: Record<string, { texto: string; classe: string }> = {
   PENDENTE: { texto: "Pendente", classe: "bg-amber-100 text-amber-800" },
@@ -45,7 +44,6 @@ const STATUS: Record<string, { texto: string; classe: string }> = {
 };
 
 export default function Escalas() {
-  const [mes, setMes] = useState(() => new Date().toLocaleDateString("sv-SE").slice(0, 7));
   const [dados, setDados] = useState<Dados>();
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(true);
@@ -56,12 +54,11 @@ export default function Escalas() {
   const [formEvento, setFormEvento] = useState({ data: "", hora: "", titulo: "", local: "", linkTransmissao: "", observacoes: "" });
 
   const carregar = useCallback(async () => {
-    if (!mes) return;
-    const r = await fetchApi(`/api/escalas?mes=${mes}`);
+    const r = await fetchApi("/api/escalas");
     if (r.status === 401) return void (window.location.href = comBase("/login"));
     if (r.ok) setDados(await r.json());
     else { setOk(false); setMsg("Não foi possível carregar a escala."); }
-  }, [mes]);
+  }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
   async function enviarAcao(corpo: object, sucesso: string): Promise<boolean> {
@@ -80,10 +77,10 @@ export default function Escalas() {
 
   async function gerar() {
     setOk(true); setMsg("Gerando...");
-    const r = await postJson("/api/escalas", { acao: "gerar", mes });
+    const r = await postJson("/api/escalas", { acao: "gerar" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setOk(false); setMsg(j.erro || "Não foi possível gerar."); }
-    else setMsg(`${j.criados} culto(s) criado(s).`);
+    else setMsg(`${j.criados} culto(s) criado(s) nas próximas 4 semanas.`);
     await carregar();
   }
 
@@ -126,13 +123,6 @@ export default function Escalas() {
     await enviarAcao({ acao: "repertorio_mover", eventoMusicaId: item.id, direcao }, "Ordem dos louvores atualizada.");
   }
 
-  function mudarMes(delta: number) {
-    const [a, m] = mes.split("-").map(Number);
-    const d = new Date(Date.UTC(a, m - 1 + delta, 1));
-    setMes(d.toISOString().slice(0, 7));
-    setDiaSelecionado("");
-  }
-
   function abrirDia(chaveDia: string) {
     setDiaSelecionado(chaveDia);
     setTimeout(() => document.getElementById("detalhe-dia")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
@@ -153,7 +143,11 @@ export default function Escalas() {
       acao: "editar_evento", eventoId: e.id, titulo: formEvento.titulo, data: formEvento.data, hora: formEvento.hora,
       local: formEvento.local.trim() || null, linkTransmissao: formEvento.linkTransmissao.trim() || null,
       observacoes: formEvento.observacoes.trim() || null,
-    }, "Culto atualizado.")) setEditandoEvento(null);
+    }, "Culto atualizado.")) {
+      // Se o culto foi movido (ex.: exceção em outro dia), já abre o novo dia.
+      setDiaSelecionado(formEvento.data);
+      setEditandoEvento(null);
+    }
   }
 
   const campoEvento = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm";
@@ -204,30 +198,34 @@ export default function Escalas() {
     );
   }
 
-  const [anoSel, mesSel] = mes.split("-").map(Number);
-  const diasNoMes = anoSel && mesSel ? new Date(Date.UTC(anoSel, mesSel, 0)).getUTCDate() : 0;
-  const primeiroDiaSemana = anoSel && mesSel ? new Date(Date.UTC(anoSel, mesSel - 1, 1)).getUTCDay() : 0;
-  const celulas: (number | null)[] = [
-    ...Array.from({ length: primeiroDiaSemana }, () => null),
-    ...Array.from({ length: diasNoMes }, (_, i) => i + 1),
-  ];
   const hojeChave = diaLocal(new Date());
+  const agoraMs = Date.now();
+  // Defesa na tela: mesmo que a página fique aberta, culto já passado some da lista.
+  const eventosFuturos = (dados?.eventos ?? []).filter((e) => new Date(e.dataHora).getTime() >= agoraMs);
   const eventosPorDia = new Map<string, Evento[]>();
-  for (const e of dados?.eventos ?? []) {
+  for (const e of eventosFuturos) {
     const k = diaLocal(new Date(e.dataHora));
     eventosPorDia.set(k, [...(eventosPorDia.get(k) ?? []), e]);
   }
+  // Só dias com culto: derivados dos eventos (inclui excepcionais em qualquer dia da semana).
+  const diasComCultos = [...eventosPorDia.keys()].sort();
   const eventosVisiveis = diaSelecionado
-    ? (dados?.eventos ?? []).filter((e) => diaLocal(new Date(e.dataHora)) === diaSelecionado)
-    : (dados?.eventos ?? []);
+    ? eventosFuturos.filter((e) => diaLocal(new Date(e.dataHora)) === diaSelecionado)
+    : eventosFuturos;
   // Variaveis seguras p/ uso dentro dos callbacks (dados pode ser undefined antes do fetch)
   const usuariosEscala = dados?.usuarios ?? [];
   const musicasDisp = dados?.musicas ?? [];
   const gruposTodos = dados?.grupos ?? [];
   const podeEscalarEsc = dados?.podeEscalar ?? false;
-  const nomeMes = anoSel
-    ? new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(anoSel, mesSel - 1, 1)))
-    : "";
+  const formatarDiaCurto = (iso: string) => new Intl.DateTimeFormat("pt-BR", {
+    weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo",
+  }).format(new Date(`${iso}T12:00:00-03:00`));
+  const formatarDiaLongo = (iso: string) => new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo",
+  }).format(new Date(`${iso}T12:00:00-03:00`));
+  const periodoTexto = dados?.periodo
+    ? `${formatarDiaCurto(dados.periodo.inicio)} a ${formatarDiaCurto(dados.periodo.fim)}`
+    : "próximas 4 semanas";
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
@@ -235,51 +233,54 @@ export default function Escalas() {
 
       <section className={`${cartao} flex flex-wrap items-end gap-3`}>
         <div className="min-w-44 flex-1">
-          <label className="block text-sm font-semibold text-gray-700" htmlFor="mes">Mês</label>
-          <input id="mes" type="month" className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 shadow-sm"
-            value={mes} onChange={(e) => { setMes(e.target.value); setDiaSelecionado(""); }} />
+          <h2 className="text-base font-bold text-[#1e3a8a]">Próximas 4 semanas</h2>
+          <p className="text-sm text-gray-600 capitalize">{periodoTexto}</p>
+          <p className="text-sm text-gray-500">Somente dias com culto — cultos já realizados não aparecem.</p>
         </div>
         {dados?.podeGerar && (
-          <button onClick={() => void gerar()} className={botao}>Gerar escala do mês</button>
+          <button onClick={() => void gerar()} className={botao}>Gerar próximas 4 semanas</button>
         )}
       </section>
 
-      <section className={`${cartao} space-y-2`} aria-label="Calendário de cultos">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold capitalize text-[#1e3a8a]">{nomeMes}</h2>
-          <div className="flex gap-1.5">
-            <button className={botaoSecundario} onClick={() => mudarMes(-1)} aria-label="Mês anterior">←</button>
-            <button className={botaoSecundario} onClick={() => mudarMes(1)} aria-label="Próximo mês">→</button>
-          </div>
+      <section className={`${cartao} space-y-2`} aria-label="Dias com culto nas próximas 4 semanas">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold text-[#1e3a8a]">Dias com culto</h2>
+          <span className="text-xs text-gray-500">Clique num dia para abrir os cultos dele abaixo.</span>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-gray-500">
-          {DIAS_SEMANA.map((d) => <span key={d} className="py-1">{d}</span>)}
-        </div>
-        <div className="grid grid-cols-7 gap-1">
-          {celulas.map((dia, idx) => {
-            if (dia === null) return <div key={`vazio-${idx}`} />;
-            const chaveDia = `${mes}-${String(dia).padStart(2, "0")}`;
-            const doDia = eventosPorDia.get(chaveDia) ?? [];
-            const selecionado = diaSelecionado === chaveDia;
-            return (
-              <button key={chaveDia} type="button" onClick={() => abrirDia(chaveDia)}
-                aria-label={doDia.length ? `${dia}: ${doDia.map((x) => x.titulo).join(", ")}` : `${dia}: sem culto`}
-                aria-pressed={selecionado}
-                className={`min-h-16 rounded-lg border p-1.5 text-left align-top transition ${
-                  selecionado ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500" : "border-gray-200 hover:border-indigo-400 hover:bg-gray-50"
-                }`}>
-                <span className={`text-sm ${chaveDia === hojeChave ? "font-extrabold text-indigo-700" : "font-semibold"}`}>{dia}</span>
-                {doDia.slice(0, 2).map((ev) => (
-                  <span key={ev.id} className="block truncate text-[10px] leading-tight text-gray-600">
-                    {horaLocal(new Date(ev.dataHora))} {ev.titulo}
+        {!dados ? (
+          <p className="text-sm text-gray-600">Carregando…</p>
+        ) : diasComCultos.length === 0 ? (
+          <p className="text-sm text-gray-600">
+            Nenhum culto nas próximas 4 semanas.
+            {dados.podeGerar ? " Use “Gerar próximas 4 semanas” para criar os cultos a partir dos modelos." : ""}
+          </p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {diasComCultos.map((chaveDia) => {
+              const doDia = eventosPorDia.get(chaveDia) ?? [];
+              const selecionado = diaSelecionado === chaveDia;
+              return (
+                <button key={chaveDia} type="button" onClick={() => abrirDia(chaveDia)}
+                  aria-label={`${formatarDiaLongo(chaveDia)}: ${doDia.map((x) => x.titulo).join(", ")}`}
+                  aria-pressed={selecionado}
+                  className={`min-h-20 rounded-xl border p-3 text-left align-top transition ${
+                    selecionado ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500" : "border-gray-200 hover:border-indigo-400 hover:bg-gray-50"
+                  }`}>
+                  <span className={`block capitalize ${chaveDia === hojeChave ? "font-extrabold text-indigo-700" : "font-bold text-gray-800"}`}>
+                    {formatarDiaLongo(chaveDia)}
+                    {chaveDia === hojeChave && <span className={`${selo} ml-2 bg-indigo-100 text-indigo-800`}>hoje</span>}
                   </span>
-                ))}
-                {doDia.length > 2 && <span className="block text-[10px] font-semibold text-gray-500">+{doDia.length - 2}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-gray-500">Clique num dia para abrir os cultos dele abaixo.</p>
+                  {doDia.slice(0, 3).map((ev) => (
+                    <span key={ev.id} className="mt-1 block truncate text-sm text-gray-600">
+                      {horaLocal(new Date(ev.dataHora))} · {ev.titulo}
+                    </span>
+                  ))}
+                  {doDia.length > 3 && <span className="mt-1 block text-xs font-semibold text-gray-500">+{doDia.length - 3} culto(s)</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
       {msg && (
         <p role="status" className={ok
@@ -287,17 +288,16 @@ export default function Escalas() {
           : "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800"}>{msg}</p>
       )}
 
-      {dados?.eventos.length === 0 && <p className={cartao}>Nenhum culto neste mês. {dados.podeGerar ? "Use “Gerar escala do mês” para criar os cultos a partir dos modelos." : ""}</p>}
       {diaSelecionado && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold capitalize text-[#1e3a8a]">
             {new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(`${diaSelecionado}T12:00:00-03:00`))}
           </h2>
-          <button className={botaoSecundario} onClick={() => setDiaSelecionado("")}>Ver mês inteiro</button>
+          <button className={botaoSecundario} onClick={() => setDiaSelecionado("")}>Ver todas as 4 semanas</button>
         </div>
       )}
       {diaSelecionado && eventosVisiveis.length === 0 && dados && (
-        <p className={cartao}>Nenhum culto neste dia.</p>
+        <p className={cartao}>Nenhum culto neste dia nas próximas 4 semanas.</p>
       )}
       <div id="detalhe-dia" className="space-y-5 scroll-mt-36">
       {eventosVisiveis.map((e) => (

@@ -7,28 +7,20 @@ import {
 import { registrarAuditoria } from "@/server/audit";
 import type { Prisma } from "@prisma/client";
 import { escolherPessoas, indisponivelEm, indiceRodizio, type PeriodoIndisponivel } from "./rodizio";
+import { dataLocalISO, janelaProximas4Semanas } from "@/lib/janela-escalas";
 
-// Brasil sem horário de verão: -03:00 fixo.
-function limites(mes: string) {
-  const [a, m] = mes.split("-").map(Number);
-  return { inicio: new Date(Date.UTC(a, m - 1, 1, 3)), fim: new Date(Date.UTC(a, m, 1, 3)), dias: new Date(Date.UTC(a, m, 0)).getUTCDate() };
-}
-
-// Data local (America/Sao_Paulo = UTC-3 fixo) de um instante, "YYYY-MM-DD".
-export const dataLocalISO = (d: Date) => new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
-
-export async function gerar(ctx: Contexto, mes: string) {
+export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Date()) {
   exigir(podeAdministrar(ctx));
-  const lim = limites(mes);
+  const janela = janelaProximas4Semanas(agora);
   const modelos = await prisma.cultoModelo.findMany({
     where: { igrejaId: ctx.igrejaId, ativo: true },
     include: { grupos: true, vagas: true, regras: { include: { pessoas: { orderBy: { ordem: "asc" } } } } },
   });
-  // Indisponibilidades do mês: quem está de férias/ausente é pulado na geração.
+  // Indisponibilidades do período: quem está de férias/ausente é pulado na geração.
   const brutas = await prisma.indisponibilidade.findMany({
     where: {
       usuario: { igrejaId: ctx.igrejaId },
-      dataInicio: { lte: lim.fim }, dataFim: { gte: lim.inicio },
+      dataInicio: { lte: janela.fim }, dataFim: { gte: janela.inicio },
     },
     select: { usuarioId: true, dataInicio: true, dataFim: true },
   });
@@ -39,8 +31,7 @@ export async function gerar(ctx: Contexto, mes: string) {
   }));
 
   let criados = 0;
-  for (let dia = 1; dia <= lim.dias; dia++) {
-    const iso = `${mes}-${String(dia).padStart(2, "0")}`;
+  for (const iso of janela.datas) {
     const data = new Date(`${iso}T00:00:00Z`);
     for (const m of modelos.filter((x) => x.diaSemana === data.getUTCDay())) {
       const dataHora = new Date(`${iso}T${m.hora}:00-03:00`);
@@ -72,14 +63,19 @@ export async function gerar(ctx: Contexto, mes: string) {
       criados++;
     }
   }
-  await registrarAuditoria({ usuarioId: ctx.id, entidade: "escala", entidadeId: mes, acao: "gerar", detalhes: { criados } });
-  return { criados };
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "escala", entidadeId: `${janela.inicioISO}..${janela.fimISO}`,
+    acao: "gerar_proximas_4_semanas", detalhes: { criados, inicio: janela.inicioISO, fim: janela.fimISO },
+  });
+  return { criados, inicio: janela.inicioISO, fim: janela.fimISO };
 }
 
-export async function listarMes(ctx: Contexto, mes: string) {
-  const { inicio, fim } = limites(mes);
-  return prisma.evento.findMany({
-    where: { igrejaId: ctx.igrejaId, dataHora: { gte: inicio, lt: fim } },
+// Somente cultos futuros dentro das próximas 4 semanas. Os dias exibidos são
+// derivados dos eventos cadastrados (inclusive excepcionais em outro dia da semana).
+export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
+  const janela = janelaProximas4Semanas(agora);
+  const eventos = await prisma.evento.findMany({
+    where: { igrejaId: ctx.igrejaId, dataHora: { gte: agora, lt: janela.fim } },
     orderBy: { dataHora: "asc" },
     include: {
       vagas: { where: { ativa: true }, include: { funcao: true } },
@@ -94,6 +90,7 @@ export async function listarMes(ctx: Contexto, mes: string) {
       },
     },
   });
+  return { eventos, periodo: { inicio: janela.inicioISO, fim: janela.fimISO } };
 }
 
 // Gestor, coordenador da área, líder de um grupo do culto ou líder de louvor

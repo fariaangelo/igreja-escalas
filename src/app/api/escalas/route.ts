@@ -4,13 +4,12 @@ import { rota, lerJson } from "@/server/http";
 import { exigirUsuario } from "@/server/auth/session";
 import { podeAdministrar, ehPastor, ehLiderLouvor, ehLiderDeAlgum } from "@/server/auth/permissoes";
 import {
-  ajustarVaga, adicionarMusicaAoCulto, atribuir, definirGruposDoCulto, editarEvento, gerar, listarMes,
+  ajustarVaga, adicionarMusicaAoCulto, atribuir, definirGruposDoCulto, editarEvento, gerarProximas4Semanas, listarProximas,
   moverMusicaDoCulto, podeMontarRepertorio, remover, removerMusicaDoCulto, responder,
 } from "@/server/services/escala.service";
 
-const mes = z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, "Mês inválido");
 const acao = z.discriminatedUnion("acao", [
-  z.object({ acao: z.literal("gerar"), mes }),
+  z.object({ acao: z.literal("gerar") }),
   z.object({ acao: z.literal("atribuir"), eventoId: z.string(), usuarioId: z.string(), funcaoId: z.string() }),
   z.object({ acao: z.literal("remover"), escalaId: z.string() }),
   z.object({
@@ -45,8 +44,8 @@ const acao = z.discriminatedUnion("acao", [
 export const GET = rota(async (req: Request) => {
   const ctx = await exigirUsuario();
   const gestor = podeAdministrar(ctx);
-  const [brutos, usuarios, gruposTodos, todasMusicas] = await Promise.all([
-    listarMes(ctx, mes.parse(new URL(req.url).searchParams.get("mes"))),
+  const [listagem, usuarios, gruposTodos, todasMusicas] = await Promise.all([
+    listarProximas(ctx),
     prisma.usuario.findMany({
       where: { igrejaId: ctx.igrejaId, ativo: true }, orderBy: { nome: "asc" },
       select: { id: true, nome: true, funcoes: { select: { funcaoId: true } } },
@@ -66,12 +65,12 @@ export const GET = rota(async (req: Request) => {
   // Músicas que este usuário pode pôr no repertório (respeita a visibilidade por grupo).
   const musicas = todasMusicas.filter((m) =>
     gestor || m.grupos.length === 0 || m.grupos.some((g) => g.grupoId in ctx.grupos));
-  const eventos = brutos.map((e) => ({
+  const eventos = listagem.eventos.map((e) => ({
     ...e,
     podeRepertorio: podeMontarRepertorio(ctx, e.grupos.map((g) => g.grupoId)),
   }));
   return Response.json({
-    eventos, usuarios, musicas, grupos: gruposTodos, euId: ctx.id, gestor,
+    eventos, periodo: listagem.periodo, usuarios, musicas, grupos: gruposTodos, euId: ctx.id, gestor,
     podeGerar: gestor,
     podeEscalar: gestor || ehPastor(ctx) || ehLiderLouvor(ctx) || ehLiderDeAlgum(ctx) || Object.values(ctx.areas).includes("COORDENADOR"),
   });
@@ -80,10 +79,10 @@ export const GET = rota(async (req: Request) => {
 export const POST = rota(async (req: Request) => {
   const ctx = await exigirUsuario();
   const bruto = (await lerJson(req)) as Record<string, unknown>;
-  // Compatibilidade: o corpo antigo { mes } (sem "acao") continua gerando a escala.
-  const d = "acao" in bruto ? acao.parse(bruto) : acao.parse({ acao: "gerar", mes: bruto.mes });
+  // Compatibilidade: o corpo antigo { mes } (sem "acao") continua gerando as próximas 4 semanas.
+  const d = "acao" in bruto ? acao.parse(bruto) : acao.parse({ acao: "gerar" });
   switch (d.acao) {
-    case "gerar": return Response.json(await gerar(ctx, d.mes));
+    case "gerar": return Response.json(await gerarProximas4Semanas(ctx));
     case "atribuir": return Response.json(await atribuir(ctx, d), { status: 201 });
     case "remover": return Response.json(await remover(ctx, d.escalaId));
     case "ajustar_vaga": return Response.json(await ajustarVaga(ctx, d));

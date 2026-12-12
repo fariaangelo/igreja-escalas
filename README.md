@@ -55,9 +55,12 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   "ativa ao gerar"); ministérios/áreas e funções com criar, renomear e excluir (exclusão é
   bloqueada quando o item está em uso em cultos/escalas); grupos de louvor; e vínculo
   pessoa × função (define quem pode ser escalado na função).
-- **Escalas (`/escalas`)** — **calendário mensal** (clicar no dia abre os cultos dele),
-  geração automática a partir dos modelos e regras FIXO/RODÍZIO (pessoas indisponíveis na
-  data são puladas), atribuição e remoção manual (gestor, pastor, líder de louvor,
+- **Escalas (`/escalas`)** — **somente as próximas 4 semanas** (28 dias), sem cultos já
+  realizados e sem mostrar dias sem culto; clicar num dia com culto abre os detalhes dele.
+  Os dias exibidos vêm dos cultos cadastrados, então um culto excepcional editado para
+  outro dia da semana aparece normalmente. Geração automática a partir dos modelos e
+  regras FIXO/RODÍZIO (pessoas indisponíveis na data são puladas), atribuição e remoção
+  manual (gestor, pastor, líder de louvor,
   coordenador da área ou líder de grupo do culto; valida função cadastrada, vaga completa —
   ajustável com −/+ por culto — duplicidade e indisponibilidade), seleção dos **grupos de
   louvor do culto** (2–3 no domingo) com **até 3 louvores por grupo** em ordem, edição de
@@ -129,7 +132,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
 7. **Músicas** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada música, o administrador atribui o(s) grupo(s) que a enxergam.
 8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
-9. **Escalas** — gere o mês (admin), no calendário abra o dia, selecione os **grupos daquele culto**, escale as pessoas, adicione até **3 louvores por grupo** e ajuste data/horário se houver exceção.
+9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto**, escale as pessoas, adicione até **3 louvores por grupo** e ajuste data/horário se houver exceção (o novo dia passa a aparecer na lista).
 10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
 
 ## Importar músicas do HolyLyrics
