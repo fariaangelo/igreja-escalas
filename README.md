@@ -5,7 +5,7 @@ modelos de culto semanais, escalas de músicos/vocais e demais funções, repert
 louvores por grupo (com letra/cifra para ensaio), confirmação de presença e gestão de
 membros. Cada igreja faz a **sua própria instalação** (VPS com Coolify ou Docker Compose).
 
-Licença MIT — ver [`LICENSE`](LICENSE).
+Licença **PolyForm Noncommercial 1.0.0** — uso livre para igrejas/organizações sem fins lucrativos e uso pessoal; **proibido uso comercial, venda ou oferta como serviço pago**. Ver [`LICENSE`](LICENSE).
 
 ## Primeiro login (usuário e senha)
 
@@ -251,4 +251,7 @@ usuários de exemplo: `SEED_SENHA_INICIAL` — troque antes de usar em produçã
 
 ## Licença
 
-MIT — ver [`LICENSE`](LICENSE).
+**PolyForm Noncommercial License 1.0.0** — uso permitido apenas para fins não comerciais
+(igrejas e demais organizações sem fins lucrativos podem usar livremente, inclusive com
+modificações). Não é permitido usar o software comercialmente, vendê-lo ou oferecê-lo
+como serviço pago. Texto completo em [`LICENSE`](LICENSE).
