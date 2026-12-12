@@ -205,7 +205,9 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 
 - Em **Membros**, cadastre direto com senha, envie **convite individual** preso a um e-mail
   ou gere um **link compartilhável para grupo**; quem entra vira membro e o administrador
-  ajusta depois funções, grupos e papel.
+  ajusta depois funções, grupos e papel. Quem ainda não tem conta pode entrar como
+  **pré-cadastro** (só nome, papel, funções e grupos): já pode ser escalado e, ao se
+  cadastrar pelo convite/link com o mesmo nome, assume aquele cadastro sem duplicar.
 - Conta nova só é liberada depois da **confirmação do e-mail** enviada por SMTP (válida por
   2 dias); em Membros é possível reenviar ou confirmar manualmente quando necessário.
 - Em **Meu perfil**, cada pessoa edita seus dados, troca a senha, ativa o MFA

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
@@ -19,6 +20,13 @@ const papel = z.enum(["ADMIN", "PASTOR", "LIDER_LOUVOR", "MEMBRO"]);
 export const criarUsuarioSchema = z.object({
   nome, email: emailConta, telefone, apelido: apelidoInput, papelGlobal: papel.default("MEMBRO"),
   senha: z.string().min(1).max(128),
+});
+// Pré-cadastro: só nome, papel, funções e grupos — sem e-mail real nem senha ainda.
+// A pessoa pode ser escalada desde já; ao se cadastrar, assume este mesmo registro.
+export const preCadastroSchema = z.object({
+  nome, papelGlobal: papel.default("MEMBRO"),
+  funcaoIds: z.array(z.string()).max(200).optional(),
+  grupoIds: z.array(z.string()).max(100).optional(),
 });
 export const atualizarUsuarioSchema = z.object({
   nome: nome.optional(),
@@ -78,7 +86,7 @@ export async function listarUsuarios(ctx: Contexto) {
     orderBy: [{ ativo: "desc" }, { nome: "asc" }],
     select: {
       id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true,
-      ativo: true, emailVerificado: true, deveTrocarSenha: true, ultimoLogin: true, criadoEm: true,
+      ativo: true, emailVerificado: true, preCadastro: true, deveTrocarSenha: true, ultimoLogin: true, criadoEm: true,
       funcoes: { select: { funcaoId: true } },
       gruposMembro: { select: { grupoId: true, papel: true } },
     },
@@ -114,6 +122,45 @@ export async function criarUsuario(ctx: Contexto, dados: unknown) {
     id: usuario.id, nome: usuario.nome, email: usuario.email, igrejaId: ctx.igrejaId,
   });
   return { ...usuario, confirmacaoEnviada };
+}
+
+// Pré-cadastro pelo administrador: nome + papel + funções/grupos, sem e-mail real nem senha.
+// Gera um e-mail placeholder único (ninguém consegue logar nele); quando a pessoa se
+// cadastrar pelo convite/link com o mesmo nome, assume este registro sem duplicar.
+export async function criarPreCadastro(ctx: Contexto, dados: unknown) {
+  exigir(podeAdministrar(ctx));
+  const d = preCadastroSchema.parse(dados);
+  const funcaoIds = [...new Set(d.funcaoIds ?? [])];
+  const grupoIds = [...new Set(d.grupoIds ?? [])];
+  if (funcaoIds.length
+    && (await prisma.funcao.count({ where: { id: { in: funcaoIds }, area: { igrejaId: ctx.igrejaId } } })) !== funcaoIds.length)
+    throw new HttpError(400, "Função inválida.");
+  if (grupoIds.length
+    && (await prisma.grupo.count({ where: { id: { in: grupoIds }, area: { igrejaId: ctx.igrejaId } } })) !== grupoIds.length)
+    throw new HttpError(400, "Grupo inválido.");
+
+  const slug = d.nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "") || "membro";
+  const emailPlaceholder = `${slug}.${randomUUID().slice(0, 8)}@pre-cadastro.local`;
+  const usuario = await prisma.usuario.create({
+    data: {
+      igrejaId: ctx.igrejaId, nome: d.nome, email: emailPlaceholder,
+      papelGlobal: d.papelGlobal, senhaHash: null, emailVerificado: false, preCadastro: true,
+      funcoes: funcaoIds.length ? { create: funcaoIds.map((funcaoId) => ({ funcaoId })) } : undefined,
+      gruposMembro: grupoIds.length
+        ? { create: grupoIds.map((grupoId) => ({ grupoId, papel: "MEMBRO" as const })) }
+        : undefined,
+    },
+    select: {
+      id: true, nome: true, email: true, papelGlobal: true, ativo: true,
+      emailVerificado: true, preCadastro: true,
+    },
+  });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "criar_pre_cadastro",
+    detalhes: { nome: d.nome, papelGlobal: d.papelGlobal, funcaoIds, grupoIds },
+  });
+  return usuario;
 }
 
 export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown) {
@@ -307,7 +354,7 @@ export async function gerarSenhaTemporariaParaMembro(ctx: Contexto, id: string) 
   if (!alvo.ativo) throw new HttpError(400, "Ative o membro antes de gerar a senha temporária (senão ele não consegue entrar).");
   const senha = gerarSenhaTemporaria();
   await prisma.$transaction(async (tx) => {
-    await tx.usuario.update({ where: { id: alvo.id }, data: { senhaHash: await hashSenha(senha), deveTrocarSenha: true } });
+    await tx.usuario.update({ where: { id: alvo.id }, data: { senhaHash: await hashSenha(senha), deveTrocarSenha: true, preCadastro: false } });
     await tx.refreshToken.deleteMany({ where: { usuarioId: alvo.id } });
   });
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "usuario", entidadeId: alvo.id, acao: "senha_temporaria" });

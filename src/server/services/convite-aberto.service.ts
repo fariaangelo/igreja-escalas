@@ -95,6 +95,7 @@ export async function aceitarConviteAberto(
 
   const senhaHash = await hashSenha(d.senha);
 
+  let assumiuPreCadastro = false;
   const usuario = await prisma.$transaction(async (tx) => {
     // Confere de novo dentro da transação: o link pode ter sido revogado/ter expirado
     // enquanto a pessoa preenchia o formulário.
@@ -105,6 +106,29 @@ export async function aceitarConviteAberto(
     if (usado.count !== 1) throw new HttpError(410, "Este link de convite não está mais disponível.");
     if (await tx.usuario.findUnique({ where: { email } }))
       throw new HttpError(409, "Já existe uma conta com este e-mail. Entre ou recupere a senha.");
+    // Pré-cadastro de mesmo nome nesta igreja? Assume aquele registro (mantém
+    // papel, funções, grupos e escalas) em vez de criar um usuário duplicado.
+    const pre = await tx.usuario.findFirst({
+      where: { igrejaId: c.igrejaId, preCadastro: true, nome: { equals: d.nome.trim(), mode: "insensitive" } },
+      orderBy: { criadoEm: "asc" },
+      select: { id: true, apelido: true, telefone: true },
+    });
+    if (pre) {
+      assumiuPreCadastro = true;
+      return tx.usuario.update({
+        where: { id: pre.id },
+        data: {
+          nome: d.nome,
+          email,
+          apelido: apelido ?? pre.apelido,
+          telefone: d.telefone?.replace(/\D/g, "") || pre.telefone,
+          senhaHash,
+          emailVerificado: false,
+          preCadastro: false,
+          ativo: true,
+        },
+      });
+    }
     return tx.usuario.create({
       data: {
         igrejaId: c.igrejaId,
@@ -121,7 +145,7 @@ export async function aceitarConviteAberto(
 
   await registrarAuditoria({
     usuarioId: usuario.id, entidade: "usuario", entidadeId: usuario.id, acao: "criado_por_convite_aberto",
-    detalhes: { conviteAbertoId: c.id },
+    detalhes: { conviteAbertoId: c.id, assumiuPreCadastro },
   });
   const confirmacaoEnviada = await enviarConfirmacao(usuario);
   return { usuario, confirmacaoEnviada };

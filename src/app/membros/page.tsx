@@ -9,7 +9,7 @@ import { IconeLapiz, IconeX } from "@/lib/icones";
 type Usuario = {
   id: string; nome: string; email: string; apelido?: string | null; telefone: string | null;
   papelGlobal: string; ativo: boolean; deveTrocarSenha: boolean; ultimoLogin: string | null;
-  emailVerificado?: boolean;
+  emailVerificado?: boolean; preCadastro?: boolean;
   funcoes?: { funcaoId: string }[];
   gruposMembro?: { grupoId: string; papel: string }[];
 };
@@ -40,7 +40,8 @@ export default function Membros() {
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(true);
   const [erroPagina, setErroPagina] = useState("");
-  const [modo, setModo] = useState<"direto" | "convite" | "grupo">("direto");
+  const [modo, setModo] = useState<"direto" | "convite" | "grupo" | "pre">("direto");
+  const [preForm, setPreForm] = useState({ nome: "", papelGlobal: "MEMBRO", funcaoIds: [] as string[], grupoIds: [] as string[] });
   const [novo, setNovo] = useState<FormNovo>({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
   const [conviteEmail, setConviteEmail] = useState("");
   const [linkConvite, setLinkConvite] = useState("");
@@ -94,6 +95,22 @@ export default function Membros() {
         "Entregue a senha a ele(a) (pode trocá-la depois em “Esqueci minha senha”).",
       );
       setNovo({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
+      await carregar();
+    } finally { setEnviando(false); }
+  }
+
+  async function cadastrarPre() {
+    if (preForm.nome.trim().length < 2) return falhar("Informe o nome do membro.");
+    setEnviando(true);
+    try {
+      const r = await postJson("/api/usuarios/pre-cadastro", {
+        nome: preForm.nome.trim(), papelGlobal: preForm.papelGlobal,
+        funcaoIds: preForm.funcaoIds, grupoIds: preForm.grupoIds,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível fazer o pré-cadastro.");
+      salvarMsg(`Pré-cadastro de "${j.nome}" criado. Ele(a) já pode entrar nas escalas; quando se cadastrar pelo convite/link com o mesmo nome, assume este cadastro sem duplicar.`);
+      setPreForm({ nome: "", papelGlobal: "MEMBRO", funcaoIds: [], grupoIds: [] });
       await carregar();
     } finally { setEnviando(false); }
   }
@@ -211,7 +228,7 @@ ${linkGrupo}
 
 Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajusta as funções e grupos. Deus abençoe!` : "";
 
-  const botaoModo = (valor: "direto" | "convite" | "grupo", texto: string) => (
+  const botaoModo = (valor: "direto" | "convite" | "grupo" | "pre", texto: string) => (
     <button className={`rounded-md px-4 py-1.5 font-semibold ${modo === valor ? "bg-indigo-700 text-white" : "text-gray-700"}`}
       onClick={() => setModo(valor)} aria-pressed={modo === valor}>{texto}</button>
   );
@@ -238,6 +255,7 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
               {botaoModo("direto", "Criar com senha")}
               {botaoModo("convite", "Convidar por e-mail")}
               {botaoModo("grupo", "Link para grupo")}
+              {botaoModo("pre", "Pré-cadastro")}
             </div>
 
             {modo === "direto" ? (
@@ -325,6 +343,67 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
                     </div>
                   </div>
                 )}
+              </div>
+            ) : modo === "pre" ? (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-600">
+                  Para quem **ainda não tem conta**: cadastre só nome, papel, funções e grupos.
+                  A pessoa já aparece para escalar; quando se cadastrar pelo convite/link com o
+                  mesmo nome, assume este cadastro (sem duplicar e sem perder escalas).
+                  Se preferir, depois você troca o e-mail placeholder pelo e-mail real dela no lápis Editar.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={rotulo} htmlFor="pre-nome">Nome completo</label>
+                    <input id="pre-nome" className={campo} autoComplete="off" placeholder="Ex.: Felipe"
+                      value={preForm.nome} onChange={(e) => setPreForm({ ...preForm, nome: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={rotulo} htmlFor="pre-papel">Tipo de acesso</label>
+                    <select id="pre-papel" className={campo} value={preForm.papelGlobal}
+                      onChange={(e) => setPreForm({ ...preForm, papelGlobal: e.target.value })}>
+                      <option value="MEMBRO">Membro</option>
+                      <option value="PASTOR">Pastor</option>
+                      <option value="LIDER_LOUVOR">Líder de louvor</option>
+                      <option value="ADMIN">Administrador</option>
+                    </select>
+                  </div>
+                </div>
+                <fieldset>
+                  <legend className="font-semibold">Funções</legend>
+                  {areasDoCatalogo.map((areaNome) => (
+                    <div key={areaNome} className="mt-2">
+                      <h4 className="text-sm font-semibold text-gray-700">{areaNome}</h4>
+                      <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1.5">
+                        {catalogoFuncoes.filter((f) => f.area.nome === areaNome).map((f) => (
+                          <label key={f.id} className="flex items-center gap-2">
+                            <input type="checkbox" className="h-4 w-4" checked={preForm.funcaoIds.includes(f.id)}
+                              onChange={(e) => setPreForm({ ...preForm, funcaoIds: alternar(preForm.funcaoIds, f.id, e.target.checked) })} />
+                            {f.nome}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {catalogoFuncoes.length === 0 && <p className="text-sm text-gray-500">Nenhuma função cadastrada ainda.</p>}
+                </fieldset>
+                {catalogoGrupos.length > 0 && (
+                  <fieldset>
+                    <legend className="font-semibold">Grupos de louvor</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1.5">
+                      {catalogoGrupos.map((g) => (
+                        <label key={g.id} className="flex items-center gap-2">
+                          <input type="checkbox" className="h-4 w-4" checked={preForm.grupoIds.includes(g.id)}
+                            onChange={(e) => setPreForm({ ...preForm, grupoIds: alternar(preForm.grupoIds, g.id, e.target.checked) })} />
+                          {g.nome}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <button className={botao} disabled={enviando} onClick={() => void cadastrarPre()}>
+                  {enviando ? "Cadastrando…" : "Fazer pré-cadastro"}
+                </button>
               </div>
             ) : (
               <div className="space-y-3">
@@ -519,6 +598,7 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
                               {rotuloPapel(u.papelGlobal)}
                             </span>
                             {u.deveTrocarSenha && <span className={`${selo} ml-1 bg-amber-100 text-amber-800`}>senha temporária</span>}
+                            {u.preCadastro && <span className={`${selo} ml-1 bg-amber-100 text-amber-800`}>pré-cadastro</span>}
                             {!u.ativo && <span className={`${selo} ml-1 bg-red-100 text-red-800`}>inativo</span>}
                           </p>
                           <p className="truncate text-sm text-gray-500">{meta}</p>

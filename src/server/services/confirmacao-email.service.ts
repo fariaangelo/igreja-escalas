@@ -62,7 +62,7 @@ export async function confirmarEmail(token: string) {
       data: { usadoEm: new Date() },
     });
     if (marcado.count !== 1) return; // outra aba/requisição confirmou antes
-    await tx.usuario.update({ where: { id: v.usuarioId }, data: { emailVerificado: true } });
+    await tx.usuario.update({ where: { id: v.usuarioId }, data: { emailVerificado: true, preCadastro: false } });
   });
   await registrarAuditoria({
     usuarioId: v.usuarioId, entidade: "usuario", entidadeId: v.usuarioId, acao: "email_confirmado", detalhes: {},

@@ -66,10 +66,34 @@ export async function aceitarConvite(token: string, d: { nome: string; apelido?:
     throw new HttpError(409, "Este apelido já está em uso. Escolha outro.");
   const senhaHash = await hashSenha(d.senha);
 
+  let assumiuPreCadastro = false;
   const usuario = await prisma.$transaction(async (tx) => {
     const marcado = await tx.convite.updateMany({ where: { id: c.id, usadoEm: null }, data: { usadoEm: new Date() } });
     if (marcado.count !== 1) throw new HttpError(410, "Este convite já foi utilizado.");
     if (await tx.usuario.findUnique({ where: { email: c.email } })) throw new HttpError(409, "Já existe um usuário com este e-mail.");
+    // Pré-cadastro de mesmo nome nesta igreja? A pessoa assume aquele registro
+    // (mantém papel, funções, grupos e escalas já lançadas) em vez de duplicar.
+    const pre = await tx.usuario.findFirst({
+      where: { igrejaId: c.igrejaId, preCadastro: true, nome: { equals: d.nome.trim(), mode: "insensitive" } },
+      orderBy: { criadoEm: "asc" },
+      select: { id: true, apelido: true, telefone: true },
+    });
+    if (pre) {
+      assumiuPreCadastro = true;
+      return tx.usuario.update({
+        where: { id: pre.id },
+        data: {
+          nome: d.nome,
+          email: c.email,
+          apelido: apelido ?? pre.apelido,
+          telefone: d.telefone?.replace(/\D/g, "") || pre.telefone,
+          senhaHash,
+          emailVerificado: false,
+          preCadastro: false,
+          ativo: true,
+        },
+      });
+    }
     return tx.usuario.create({
       data: {
         igrejaId: c.igrejaId,
@@ -84,7 +108,10 @@ export async function aceitarConvite(token: string, d: { nome: string; apelido?:
       },
     });
   });
-  await registrarAuditoria({ usuarioId: usuario.id, entidade: "usuario", entidadeId: usuario.id, acao: "criado_por_convite" });
+  await registrarAuditoria({
+    usuarioId: usuario.id, entidade: "usuario", entidadeId: usuario.id, acao: "criado_por_convite",
+    detalhes: { assumiuPreCadastro },
+  });
   const confirmacaoEnviada = await enviarConfirmacao(usuario);
   return { usuario, confirmacaoEnviada };
 }
