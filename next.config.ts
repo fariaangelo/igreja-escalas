@@ -9,6 +9,17 @@ const config: NextConfig = {
   // Com o StripPrefix do proxy, os assets precisam ser pedidos sob o subcaminho
   // (/escala/_next/...) para o proxy encaminhá-los ao container (que os serve em /_next/...).
   ...(process.env.NEXT_PUBLIC_BASE_PATH ? { assetPrefix: process.env.NEXT_PUBLIC_BASE_PATH } : {}),
+  async headers() {
+    return [{
+      source: "/(.*)",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+      ],
+    }];
+  },
   experimental: {
     // Volta/avanço entre telas fica instantâneo por 30s (depois revalida sozinho),
     // em vez de recarregar os dados da página em toda navegação.

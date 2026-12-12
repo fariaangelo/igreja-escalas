@@ -16,9 +16,18 @@ describe("permissões (RBAC)", () => {
     expect(podeAdministrar(com({ grupos: { g1: "LIDER" }, areas: { a1: "COORDENADOR" } }))).toBe(false);
   });
 
-  it("pastor é gestor como o admin (todas as alterações)", () => {
+  it("líder de louvor: edita louvores e escala de louvor, mas não administra", () => {
+    const ll = com({ papelGlobal: "LIDER_LOUVOR" });
+    expect(podeAdministrar(ll)).toBe(false);
+    expect(podeCadastrarMusica(ll)).toBe(true);
+    expect(podeMontarRepertorio(ll, ["qualquerGrupo"])).toBe(true);
+    expect(podeMontarRepertorio(ll, [])).toBe(false);
+    expect(podeEscalarArea(ll, "qualquer")).toBe(false); // função de louvor é checada no serviço, não aqui
+  });
+
+  it("pastor acompanha tudo, mas NÃO é gestor (só ADMIN tem todas as configurações)", () => {
     const p = com({ papelGlobal: "PASTOR" });
-    expect(podeAdministrar(p)).toBe(true);
+    expect(podeAdministrar(p)).toBe(false);
     expect(podeCadastrarMusica(p)).toBe(true);
     expect(podeEscalarArea(p, "qualquer")).toBe(true);
     expect(podeMontarRepertorio(p, ["qualquer"])).toBe(true);

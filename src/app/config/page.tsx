@@ -17,7 +17,7 @@ type Usuario = { id: string; nome: string; email: string; ativo: boolean; funcoe
 type Dados = {
   igreja?: { nome: string; logo: string | null } | null;
   areas: Area[]; cultos: Culto[]; grupos: Grupo[]; usuarios: Usuario[];
-  perfil?: { gestor: boolean; liderGrupos: string[]; coordenadorAreas: string[]; euId: string };
+  perfil?: { gestor: boolean; liderLouvor?: boolean; liderGrupos: string[]; coordenadorAreas: string[]; euId: string };
 };
 
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -110,7 +110,8 @@ export default function Config() {
   const liderDaArea = (areaId: string) =>
     !!dados?.perfil?.liderGrupos.some((gid) => dados.grupos.some((g) => g.id === gid && g.areaId === areaId));
   const podeFuncao = (areaId: string) =>
-    gestor || liderDaArea(areaId) || (dados?.perfil?.coordenadorAreas.includes(areaId) ?? false);
+    gestor || liderDaArea(areaId) || (dados?.perfil?.coordenadorAreas.includes(areaId) ?? false)
+    || !!(dados?.perfil?.liderLouvor && dados?.grupos.some((g) => g.areaId === areaId));
   // Atribuição membro↔grupo: somente administrador/pastor (o servidor também barra o líder aqui).
   const podeMembrosDoGrupo = (_grupoId: string) => gestor;
 
@@ -120,6 +121,7 @@ export default function Config() {
       {msg && <p role="status" className={ok ? avisoOk : avisoErro}>{msg}</p>}
       <nav className="flex flex-wrap gap-2" aria-label="Configurações rápidas">
         <a href={comBase("/config/regras")} className={botaoSecundario}>Regras de escala (fixo/rodízio)</a>
+        {gestor && <a href={comBase("/config/email")} className={botaoSecundario}>E-mail (recuperação de senha)</a>}
         {gestor && <a href={comBase("/membros")} className={botaoSecundario}>Membros (contas de acesso)</a>}
         <a href={comBase("/indisponibilidades")} className={botaoSecundario}>Indisponibilidades</a>
         <a href={comBase("/escalas")} className={botaoSecundario}>Ver escalas</a>

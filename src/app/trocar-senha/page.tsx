@@ -46,7 +46,7 @@ export default function TrocarSenha() {
       <div>
         <label className={rotulo} htmlFor="ts-nova">Nova senha</label>
         <SenhaInput id="ts-nova" autoComplete="new-password"
-          placeholder="Mínimo 8 caracteres" value={nova} onChange={(e) => setNova(e.target.value)} />
+          placeholder="Mínimo 12 caracteres" value={nova} onChange={(e) => setNova(e.target.value)} />
       </div>
       <div>
         <label className={rotulo} htmlFor="ts-nova2">Repita a nova senha</label>

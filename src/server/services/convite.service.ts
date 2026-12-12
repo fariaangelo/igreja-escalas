@@ -6,6 +6,7 @@ import { enviarEmail } from "@/server/mail/mailer";
 import { exigir, podeAdministrar, type Contexto, type PapelGlobal } from "@/server/auth/permissoes";
 import { hashSenha, validarSenha } from "@/server/auth/password";
 import { normalizarApelido } from "@/server/services/usuario.service";
+import { rejeitarSeVazada } from "@/server/auth/password";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
 
 export async function criarConvite(ctx: Contexto, emailBruto: string, papelGlobal: Exclude<PapelGlobal, "MEMBRO"> | "MEMBRO") {
@@ -29,7 +30,7 @@ export async function criarConvite(ctx: Contexto, emailBruto: string, papelGloba
     to: email,
     subject: "Convite para o Louvor & Escalas",
     text: `Você foi convidado para o Louvor & Escalas.\n\nDefina sua senha neste link (válido até ${expiraEm.toLocaleDateString("pt-BR")}):\n${link}\n`,
-  });
+  }, ctx.igrejaId);
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "convite", entidadeId: convite.id, acao: "criado", detalhes: { email, papelGlobal } });
   return { id: convite.id, email, expiraEm, link };
 }
@@ -51,6 +52,7 @@ export async function aceitarConvite(token: string, d: { nome: string; apelido?:
   const c = await buscarConviteValido(token);
   const erroSenha = validarSenha(d.senha, { email: c.email, nome: d.nome });
   if (erroSenha) throw new HttpError(400, erroSenha);
+  await rejeitarSeVazada(d.senha);
   const apelido = normalizarApelido(d.apelido);
   if (apelido && await prisma.usuario.findFirst({ where: { igrejaId: c.igrejaId, apelido }, select: { id: true } }))
     throw new HttpError(409, "Este apelido já está em uso. Escolha outro.");

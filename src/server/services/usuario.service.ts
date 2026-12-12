@@ -3,13 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { exigir, podeAdministrar, type Contexto } from "@/server/auth/permissoes";
-import { gerarSenhaTemporaria, hashSenha, validarSenha } from "@/server/auth/password";
+import { gerarSenhaTemporaria, hashSenha, rejeitarSeVazada, validarSenha } from "@/server/auth/password";
 
 const nome = z.string().trim().min(2, "Informe o nome").max(120);
 const email = z.string().trim().toLowerCase().email("Informe um e-mail válido").max(200);
 const telefone = z.string().trim().max(30).optional();
 const apelidoInput = z.string().trim().max(40).nullable().optional();
-const papel = z.enum(["ADMIN", "PASTOR", "MEMBRO"]);
+const papel = z.enum(["ADMIN", "PASTOR", "LIDER_LOUVOR", "MEMBRO"]);
 
 export const criarUsuarioSchema = z.object({
   nome, email, telefone, apelido: apelidoInput, papelGlobal: papel.default("MEMBRO"),
@@ -86,6 +86,7 @@ export async function criarUsuario(ctx: Contexto, dados: unknown) {
   const d = criarUsuarioSchema.parse(dados);
   const erroSenha = validarSenha(d.senha, { email: d.email, nome: d.nome });
   if (erroSenha) throw new HttpError(400, erroSenha);
+  await rejeitarSeVazada(d.senha);
   await assertEmailLivre(d.email);
   const apelido = normalizarApelido(d.apelido);
   await assertApelidoLivre(ctx.igrejaId, apelido);
@@ -113,13 +114,13 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
   const alvo = await prisma.usuario.findFirst({ where: { id, igrejaId: ctx.igrejaId } });
   if (!alvo) throw new HttpError(404, "Membro não encontrado.");
 
-  const vaiPerderGestor = alvo.papelGlobal !== "MEMBRO" && alvo.ativo
+  const vaiPerderGestor = alvo.papelGlobal === "ADMIN" && alvo.ativo
     && (d.papelGlobal === "MEMBRO" || d.ativo === false);
   if (vaiPerderGestor) {
     if (alvo.id === ctx.id && d.ativo === false)
       throw new HttpError(400, "Você não pode desativar a si mesmo.");
     const adminsAtivos = await prisma.usuario.count({
-      where: { igrejaId: ctx.igrejaId, papelGlobal: { in: ["ADMIN", "PASTOR"] }, ativo: true },
+      where: { igrejaId: ctx.igrejaId, papelGlobal: "ADMIN", ativo: true },
     });
     if (adminsAtivos <= 1)
       throw new HttpError(400, "É preciso manter pelo menos um administrador ativo. Promova outro membro a administrador primeiro.");
@@ -206,6 +207,35 @@ export async function atualizarMeuPerfil(ctx: Contexto, dados: unknown) {
     detalhes: { campos: Object.keys(d) },
   });
   return usuario;
+}
+
+// Exclusão permanente da conta (sem desativar): apaga o usuário e os vínculos em cascata
+// (funções, grupos, indisponibilidades, sessões). Escalas/regras vinculadas bloqueiam —
+// nesses casos o caminho é remover a pessoa das escalas/regras antes de excluir.
+export async function excluirUsuario(ctx: Contexto, id: string) {
+  exigir(podeAdministrar(ctx));
+  const alvo = await prisma.usuario.findFirst({ where: { id, igrejaId: ctx.igrejaId } });
+  if (!alvo) throw new HttpError(404, "Membro não encontrado.");
+  if (alvo.id === ctx.id) throw new HttpError(400, "Você não pode excluir a si mesmo.");
+  if (alvo.papelGlobal === "ADMIN" && alvo.ativo) {
+    const adminsAtivos = await prisma.usuario.count({
+      where: { igrejaId: ctx.igrejaId, papelGlobal: "ADMIN", ativo: true },
+    });
+    if (adminsAtivos <= 1)
+      throw new HttpError(400, "É preciso manter pelo menos um administrador ativo.");
+  }
+  const [escalas, regras] = await Promise.all([
+    prisma.escala.count({ where: { usuarioId: alvo.id } }),
+    prisma.regraPessoa.count({ where: { usuarioId: alvo.id } }),
+  ]);
+  if (escalas || regras)
+    throw new HttpError(400, `Não dá para excluir ${alvo.nome}: ele(a) está em ${escalas} escala(s) e ${regras} regra(s) de rodízio. Remova desses vínculos antes de excluir.`);
+  await prisma.usuario.delete({ where: { id: alvo.id } });
+  await registrarAuditoria({
+    usuarioId: ctx.id, entidade: "usuario", entidadeId: alvo.id, acao: "excluir",
+    detalhes: { email: alvo.email, papelGlobal: alvo.papelGlobal },
+  });
+  return { id: alvo.id };
 }
 
 // Admin/pastor gera uma senha temporária para quem ainda não tem acesso

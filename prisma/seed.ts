@@ -12,7 +12,9 @@ const HORA = {
 const ANCORA = new Date(process.env.SEED_ANCORA_RODIZIO ?? "2026-11-23");
 
 async function main() {
-  const senhaHash = await argon2.hash(process.env.SEED_SENHA_INICIAL ?? "Trocar@1234", { type: argon2.argon2id });
+  const senhaInicial = process.env.SEED_SENHA_INICIAL;
+  if (!senhaInicial) throw new Error("Defina SEED_SENHA_INICIAL no .env (sem padrão no código — nada de senha conhecida no seed).");
+  const senhaHash = await argon2.hash(senhaInicial, { type: argon2.argon2id });
 
   const igreja = await prisma.igreja.upsert({
     where: { id: "igreja-padrao" },

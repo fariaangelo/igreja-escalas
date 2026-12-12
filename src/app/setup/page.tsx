@@ -111,7 +111,7 @@ export default function Setup() {
           <div>
             <label className={rotulo} htmlFor="setup-senha">Senha do administrador</label>
             <SenhaInput id="setup-senha" autoComplete="new-password"
-              placeholder="Mínimo 8 caracteres" value={senha} onChange={(e) => setSenha(e.target.value)} />
+              placeholder="Mínimo 12 caracteres" value={senha} onChange={(e) => setSenha(e.target.value)} />
           </div>
           <div>
             <label className={rotulo} htmlFor="setup-senha2">Repita a senha</label>

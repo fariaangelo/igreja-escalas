@@ -10,11 +10,10 @@ beforeAll(() => {
 
 describe("política de senha", () => {
   it("rejeita curta, comum, repetida e igual ao e-mail", () => {
-    expect(validarSenha("abc123")).toMatch(/mínimo 8/);
-    expect(validarSenha("12345678")).toMatch(/comum/);
-    expect(validarSenha("Senha123")).toMatch(/comum/);
-    expect(validarSenha("aaaaaaaaa")).toMatch(/repetido/);
-    expect(validarSenha("fulano@igreja.com", { email: "fulano@igreja.com" })).toMatch(/e-mail/);
+    expect(validarSenha("abc123")).toMatch(/mínimo 12/);
+    expect(validarSenha("123456789012")).toMatch(/comum/);
+    expect(validarSenha("aaaaaaaaaaaa")).toMatch(/repetido/);
+    expect(validarSenha("Fulano1@Igreja.com", { email: "fulano1@igreja.com" })).toMatch(/e-mail/);
   });
   it("aceita senha razoável", () => {
     expect(validarSenha("Louvor-na-Sexta-42")).toBeNull();

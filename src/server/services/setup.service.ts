@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
-import { hashSenha, validarSenha } from "@/server/auth/password";
+import { hashSenha, rejeitarSeVazada, validarSenha } from "@/server/auth/password";
 import { registrarAuditoria } from "@/server/audit";
 import { normalizarApelido } from "@/server/services/usuario.service";
 
@@ -25,6 +25,7 @@ export async function criarPrimeiraIgreja(dados: {
   const email = dados.email.trim().toLowerCase();
   const erroSenha = validarSenha(dados.senha, { email, nome: dados.nomeAdmin });
   if (erroSenha) throw new HttpError(400, erroSenha);
+  await rejeitarSeVazada(dados.senha);
   const senhaHash = await hashSenha(dados.senha);
 
   const criado = await prisma.$transaction(async (tx) => {

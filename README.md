@@ -34,6 +34,11 @@ exemplo — não use em produção.
   louvor → “Membros do grupo” (adição em lote de vários membros de uma vez).
 - **Igreja** — nome e logomarca da instalação são editáveis em Configurações → Dados da
   igreja; o cadastro da primeira igreja é o setup acima.
+- **E-mail (SMTP)** — em Configurações → E-mail (somente ADMIN): conta de **envio** dos
+  e-mails de recuperação/convite, com atalhos para Gmail (`smtp.gmail.com:587`, exige senha
+  de app) e Outlook/Hotmail (`smtp-mail.outlook.com:587`). Senhas criptografadas (AES-GCM,
+  chave `EMAIL_ENC_KEY`), nunca devolvidas pela API; botão de envio de teste. Recebimento
+  (IMAP/POP) não é usado pelo app. Sem SMTP configurado, os e-mails ficam só no log.
 - **Logomarca** — o upload (PNG reduzido no navegador, guardado na coluna `igrejas.logo`)
   exige a migration `20261211130000_logo_igreja`; sem ela o topo exibia só o nome, sem erro
   visível na tela (o erro fica no log do servidor).

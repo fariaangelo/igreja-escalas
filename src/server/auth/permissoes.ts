@@ -1,6 +1,6 @@
 import { HttpError } from "@/server/http";
 
-export type PapelGlobal = "ADMIN" | "PASTOR" | "MEMBRO";
+export type PapelGlobal = "ADMIN" | "PASTOR" | "LIDER_LOUVOR" | "MEMBRO";
 export type PapelGrupo = "LIDER" | "MEMBRO";
 export type PapelArea = "COORDENADOR" | "MEMBRO";
 
@@ -14,13 +14,20 @@ export interface Contexto {
   telefone?: string | null;
   papelGlobal: PapelGlobal;
   deveTrocarSenha?: boolean; // true após senha temporária do admin: só troca a senha até trocar
+  totpAtivo?: boolean;
   grupos: Record<string, PapelGrupo>; // grupoId -> papel
   areas: Record<string, PapelArea>; // areaId -> papel
 }
 
-// Gestor global (ADMIN ou PASTOR): pode fazer todas as alterações.
-export const ehAdmin = (c: Contexto) => c.papelGlobal === "ADMIN" || c.papelGlobal === "PASTOR";
+// Gestor global: SOMENTE o ADMIN faz todas as alterações (contas, configurações, igreja).
+// PASTOR é um papel de acompanhamento: vê tudo, edita louvores e mexe nas escalas,
+// mas NÃO mexe em configurações/contas. LIDER_LOUVOR cuida só do louvor.
+export const ehAdmin = (c: Contexto) => c.papelGlobal === "ADMIN";
 export const ehGestor = ehAdmin;
+export const ehPastor = (c: Contexto) => c.papelGlobal === "PASTOR";
+export const ehGestorOuPastor = (c: Contexto) => ehAdmin(c) || ehPastor(c);
+// Intermediário de louvor: edita louvores e mexe nas escalas de louvor (não é gestor).
+export const ehLiderLouvor = (c: Contexto) => c.papelGlobal === "LIDER_LOUVOR";
 export const ehLiderDe = (c: Contexto, grupoId: string) => c.grupos[grupoId] === "LIDER";
 export const ehLiderDeAlgum = (c: Contexto) => Object.values(c.grupos).includes("LIDER");
 export const gruposLiderados = (c: Contexto) =>
@@ -33,13 +40,13 @@ export const ehCoordenadorDe = (c: Contexto, areaId: string) => c.areas[areaId] 
 export const podeAdministrar = (c: Contexto) => ehAdmin(c);
 
 // Líder de grupo: cadastra músicas e monta repertório/escala do louvor dos grupos que lidera.
-export const podeCadastrarMusica = (c: Contexto) => ehAdmin(c) || ehLiderDeAlgum(c);
+export const podeCadastrarMusica = (c: Contexto) => ehAdmin(c) || ehPastor(c) || ehLiderLouvor(c) || ehLiderDeAlgum(c);
 export const podeMontarRepertorio = (c: Contexto, grupoIds: string[]) =>
-  ehAdmin(c) || grupoIds.some((g) => ehLiderDe(c, g));
+  ehAdmin(c) || ehPastor(c) || grupoIds.some((g) => ehLiderDe(c, g)) || (ehLiderLouvor(c) && grupoIds.length > 0);
 export const podeEscalarLouvor = podeMontarRepertorio;
 
 // Coordenador de área: escala as pessoas da sua área e ativa vagas opcionais (ex.: projeção na sexta).
-export const podeEscalarArea = (c: Contexto, areaId: string) => ehAdmin(c) || ehCoordenadorDe(c, areaId);
+export const podeEscalarArea = (c: Contexto, areaId: string) => ehAdmin(c) || ehPastor(c) || ehCoordenadorDe(c, areaId);
 export const podeAtivarVagaOpcional = podeEscalarArea;
 
 // Confirmar/recusar escala: somente o próprio escalado (nem o admin).

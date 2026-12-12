@@ -11,7 +11,7 @@ export const loginSchema = z.object({
 })
   .refine((d) => !!(d.identificador || d.email), { message: "Informe seu e-mail, apelido ou telefone" })
   .transform((d) => ({ identificador: (d.identificador ?? d.email ?? "").trim(), senha: d.senha }));
-export const conviteSchema = z.object({ email, papelGlobal: z.enum(["ADMIN", "PASTOR", "MEMBRO"]).default("MEMBRO") });
+export const conviteSchema = z.object({ email, papelGlobal: z.enum(["ADMIN", "PASTOR", "LIDER_LOUVOR", "MEMBRO"]).default("MEMBRO") });
 export const aceitarConviteSchema = z.object({
   nome: z.string().trim().min(2).max(120),
   apelido: z.string().trim().max(40).optional(),

@@ -11,6 +11,7 @@ datasource db {
 enum PapelGlobal {
   ADMIN
   PASTOR // gestor como o ADMIN: todas as alterações (configurações, membros, escalas)
+  LIDER_LOUVOR // intermediário: louvores e escalas de louvor (sem contas, cultos-modelo ou igreja)
   MEMBRO
 }
 enum PapelGrupo {
@@ -63,6 +64,7 @@ model Igreja {
   modelos  CultoModelo[]
   eventos  Evento[]
   convites Convite[]
+  emailConfig EmailConfig?
   @@map("igrejas")
 }
 
@@ -75,6 +77,9 @@ model Usuario {
   telefone        String? // só dígitos; login alternativo (único por igreja quando preenchido)
   senhaHash       String?     @map("senha_hash")
   deveTrocarSenha Boolean     @default(false) @map("deve_trocar_senha") // senha temporária: troca obrigatória no 1º login
+  totpSecretEnc   String?     @map("totp_secret_enc") // segredo TOTP criptografado (MFA de gestor)
+  totpAtivo       Boolean     @default(false) @map("totp_ativo")
+  totpRecoveryHashes String?  @map("totp_recovery_hashes") // JSON: hashes SHA-256 dos códigos de recuperação (uso único)
   papelGlobal     PapelGlobal @default(MEMBRO) @map("papel_global")
   ativo           Boolean     @default(true)
   emailVerificado Boolean     @default(false) @map("email_verificado")
@@ -384,6 +389,23 @@ model Indisponibilidade {
   usuario    Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   @@index([usuarioId, dataInicio, dataFim])
   @@map("indisponibilidades")
+}
+
+// ---------- E-mail da instalação (somente ENVIO via SMTP) ----------
+// Recuperação de senha e convites saem por aqui; recebimento (IMAP/POP) não é usado pelo app.
+// Senhas criptografadas (AES-GCM) — nunca devolvidas pela API. Tela só do gestor.
+model EmailConfig {
+  id           String   @id @default(cuid())
+  igrejaId     String   @unique @map("igreja_id")
+  smtpHost     String?  @map("smtp_host")
+  smtpPort     Int      @default(587) @map("smtp_port")
+  smtpSecure   Boolean  @default(false) @map("smtp_secure")
+  smtpUser     String?  @map("smtp_user")
+  smtpPassEnc  String?  @map("smtp_pass_enc")
+  smtpFrom     String?  @map("smtp_from") // e-mail remetente (vazio = usa smtpUser)
+  igreja       Igreja   @relation(fields: [igrejaId], references: [id], onDelete: Cascade)
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  @@map("email_configs")
 }
 
 // ---------- Auth, convites, notificações, auditoria ----------

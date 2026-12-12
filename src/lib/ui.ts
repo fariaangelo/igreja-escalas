@@ -18,6 +18,7 @@ export const iconeBtn = "shrink-0 rounded-lg border border-gray-200 bg-white p-2
 export function rotuloPapel(papel: string): string {
   if (papel === "ADMIN") return "administrador";
   if (papel === "PASTOR") return "pastor";
+  if (papel === "LIDER_LOUVOR") return "líder de louvor";
   return "membro";
 }
-export const ehGestorPapel = (papel: string) => papel === "ADMIN" || papel === "PASTOR";
+export const ehGestorPapel = (papel: string) => papel === "ADMIN"; // só ADMIN é gestor (pastor NÃO tem todas as configurações)

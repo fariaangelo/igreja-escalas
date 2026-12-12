@@ -3,7 +3,7 @@ import { env } from "@/lib/env";
 import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { enviarEmail } from "@/server/mail/mailer";
-import { hashSenha, validarSenha } from "@/server/auth/password";
+import { hashSenha, rejeitarSeVazada, validarSenha } from "@/server/auth/password";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
 
 // Sempre "funciona" para quem pede, para não revelar quais e-mails existem.
@@ -22,7 +22,7 @@ export async function solicitarReset(emailBruto: string): Promise<void> {
     to: email,
     subject: "Redefinição de senha - Louvor & Escalas",
     text: `Para criar uma nova senha, acesse (válido por ${env().RESET_TTL_MIN} minutos, uso único):\n${env().APP_URL}/redefinir-senha?token=${token}\n\nSe não foi você, ignore este e-mail.\n`,
-  });
+  }, u.igrejaId);
 }
 
 export async function redefinirSenha(token: string, senha: string): Promise<void> {
@@ -30,6 +30,7 @@ export async function redefinirSenha(token: string, senha: string): Promise<void
   if (!r || r.usadoEm || r.expiraEm < new Date()) throw new HttpError(410, "Link inválido ou expirado. Peça um novo.");
   const erro = validarSenha(senha, { email: r.usuario.email, nome: r.usuario.nome });
   if (erro) throw new HttpError(400, erro);
+  await rejeitarSeVazada(senha);
   const senhaHash = await hashSenha(senha);
 
   await prisma.$transaction(async (tx) => {

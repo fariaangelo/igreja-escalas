@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import {
-  exigir, podeAdministrar, podeEscalarArea, podeResponderEscala, ehLiderDe,
+  exigir, podeAdministrar, ehPastor, ehLiderLouvor, podeEscalarArea, podeResponderEscala, ehLiderDe,
   type Contexto,
 } from "@/server/auth/permissoes";
 import { registrarAuditoria } from "@/server/audit";
@@ -93,10 +93,14 @@ export async function listarMes(ctx: Contexto, mes: string) {
   });
 }
 
-// Admin, coordenador da área da função ou líder de um grupo do culto pode escalar manualmente.
-function exigirPodeEscalar(ctx: Contexto, areaId: string, grupoIds: string[]) {
+// Gestor, coordenador da área, líder de um grupo do culto ou líder de louvor
+// (este só em funções de áreas que têm grupos de louvor) pode escalar manualmente.
+async function exigirPodeEscalar(ctx: Contexto, areaId: string, grupoIds: string[]) {
+  let ehLouvor = false;
+  if (ehLiderLouvor(ctx))
+    ehLouvor = (await prisma.grupo.count({ where: { areaId } })) > 0;
   exigir(
-    podeEscalarArea(ctx, areaId) || grupoIds.some((g) => ehLiderDe(ctx, g)),
+    podeEscalarArea(ctx, areaId) || grupoIds.some((g) => ehLiderDe(ctx, g)) || ehLouvor,
     "Você não pode escalar este culto.",
   );
 }
@@ -112,7 +116,7 @@ export async function atribuir(ctx: Contexto, dados: { eventoId: string; usuario
     include: { funcao: true },
   });
   if (!vaga) throw new HttpError(400, "Esta função não tem vaga ativa neste culto.");
-  exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
+  await exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
 
   const usuario = await prisma.usuario.findFirst({ where: { id: dados.usuarioId, igrejaId: ctx.igrejaId } });
   if (!usuario) throw new HttpError(404, "Pessoa não encontrada.");
@@ -159,7 +163,7 @@ export async function ajustarVaga(
     include: { funcao: true },
   });
   if (!vaga) throw new HttpError(404, "Vaga não encontrada neste culto.");
-  exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
+  await exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
   const escalados = await prisma.escala.count({ where: { eventoId: evento.id, funcaoId: vaga.funcaoId } });
   if (dados.quantidade < escalados)
     throw new HttpError(400, `Não dá para reduzir: já há ${escalados} pessoa(s) escalada(s) como ${vaga.funcao.nome} neste culto. Remova alguém antes.`);
@@ -179,7 +183,7 @@ export async function remover(ctx: Contexto, escalaId: string) {
     include: { evento: { include: { grupos: true } }, funcao: true },
   });
   if (!escala) throw new HttpError(404, "Escala não encontrada.");
-  exigirPodeEscalar(ctx, escala.funcao.areaId, escala.evento.grupos.map((g) => g.grupoId));
+  await exigirPodeEscalar(ctx, escala.funcao.areaId, escala.evento.grupos.map((g) => g.grupoId));
   await prisma.escala.delete({ where: { id: escala.id } });
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "escala", entidadeId: escala.id, acao: "remover" });
   return { id: escala.id };
@@ -212,7 +216,7 @@ export async function responder(
 // Quem monta: gestor (ADMIN/PASTOR) ou líder de um dos grupos que tocam neste culto.
 
 export const podeMontarRepertorio = (ctx: Contexto, grupoIds: string[]) =>
-  podeAdministrar(ctx) || grupoIds.some((g) => ehLiderDe(ctx, g));
+  podeAdministrar(ctx) || ehPastor(ctx) || grupoIds.some((g) => ehLiderDe(ctx, g)) || (ehLiderLouvor(ctx) && grupoIds.length > 0);
 
 function exigirPodeRepertorio(ctx: Contexto, grupoIds: string[]) {
   exigir(
@@ -313,4 +317,30 @@ export async function moverMusicaDoCulto(
   await prisma.$transaction(async (tx) => renumerar(tx, ids));
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "evento_musica", entidadeId: item.id, acao: "mover" });
   return { id: item.id };
+}
+
+// Próximos cultos em que ESTE usuário está escalado (tela do membro comum),
+// com o repertório de cada culto para ele ver/ensaiar os louvores.
+export async function listarMinhasEscalas(ctx: Contexto) {
+  const inicio = new Date(`${dataLocalISO(new Date())}T00:00:00-03:00`);
+  return prisma.evento.findMany({
+    where: {
+      igrejaId: ctx.igrejaId,
+      dataHora: { gte: inicio },
+      escalas: { some: { usuarioId: ctx.id } },
+    },
+    orderBy: { dataHora: "asc" },
+    take: 10,
+    include: {
+      escalas: {
+        where: { usuarioId: ctx.id },
+        include: { funcao: { select: { nome: true } }, usuario: { select: { nome: true } } },
+      },
+      musicas: {
+        orderBy: { ordem: "asc" },
+        include: { musica: { select: { id: true, titulo: true, artista: true, tomOriginal: true } } },
+      },
+      grupos: { include: { grupo: { select: { id: true, nome: true } } } },
+    },
+  });
 }

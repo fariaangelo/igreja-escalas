@@ -59,7 +59,7 @@ export default function Convite() {
               value={telefone} onChange={(e) => setTelefone(e.target.value)} />
           </div>
           <div>
-            <label className={rotulo} htmlFor="convite-senha">Senha (mín. 8 caracteres)</label>
+            <label className={rotulo} htmlFor="convite-senha">Senha (mín. 12 caracteres)</label>
             <SenhaInput id="convite-senha" autoComplete="new-password" placeholder="Crie sua senha"
               value={senha} onChange={(e) => setSenha(e.target.value)} />
           </div>

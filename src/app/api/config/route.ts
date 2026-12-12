@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { rota, lerJson, HttpError } from "@/server/http";
 import { exigirUsuario } from "@/server/auth/session";
 import {
-  exigir, podeAdministrar, ehLiderDe, ehLiderDeAlgum, ehCoordenadorDe,
+  exigir, podeAdministrar, ehPastor, ehLiderLouvor, ehLiderDe, ehLiderDeAlgum, ehCoordenadorDe,
   gruposLiderados, areasCoordenadas, type Contexto,
 } from "@/server/auth/permissoes";
 import { registrarAuditoria } from "@/server/audit";
@@ -61,6 +61,8 @@ const acao = z.discriminatedUnion("tipo", [
 // O resto (cultos-modelo, áreas, grupos, igreja) é só do gestor.
 async function liderOuCoordenadorDaArea(ctx: Contexto, areaId: string): Promise<boolean> {
   if (ehCoordenadorDe(ctx, areaId)) return true;
+  // Líder de louvor (global): qualquer área que tenha grupos de louvor.
+  if (ehLiderLouvor(ctx) && (await prisma.grupo.count({ where: { areaId } })) > 0) return true;
   const liderados = gruposLiderados(ctx);
   if (!liderados.length) return false;
   const grupos = await prisma.grupo.findMany({ where: { id: { in: liderados }, areaId }, select: { id: true } });
@@ -90,8 +92,8 @@ async function podeAgirNaConfig(ctx: Contexto, d: z.infer<typeof acao>): Promise
         prisma.funcao.findFirst({ where: { id: d.funcaoId }, select: { areaId: true } }),
       ]);
       return !!funcao
-        && modeloGrupos.some((g) => ehLiderDe(ctx, g.grupoId))
-        && liderOuCoordenadorDaArea(ctx, funcao.areaId);
+        && (modeloGrupos.some((g) => ehLiderDe(ctx, g.grupoId)) || (ehLiderLouvor(ctx) && modeloGrupos.length > 0))
+        && (await liderOuCoordenadorDaArea(ctx, funcao.areaId));
     }
     case "regra_excluir": {
       const regra = await prisma.regraEscala.findFirst({
@@ -99,8 +101,8 @@ async function podeAgirNaConfig(ctx: Contexto, d: z.infer<typeof acao>): Promise
         include: { modelo: { include: { grupos: { select: { grupoId: true } } } }, funcao: { select: { areaId: true } } },
       });
       return !!regra
-        && regra.modelo.grupos.some((g) => ehLiderDe(ctx, g.grupoId))
-        && liderOuCoordenadorDaArea(ctx, regra.funcao.areaId);
+        && (regra.modelo.grupos.some((g) => ehLiderDe(ctx, g.grupoId)) || (ehLiderLouvor(ctx) && regra.modelo.grupos.length > 0))
+        && (await liderOuCoordenadorDaArea(ctx, regra.funcao.areaId));
     }
     default:
       return false;
@@ -110,7 +112,7 @@ async function podeAgirNaConfig(ctx: Contexto, d: z.infer<typeof acao>): Promise
 export const GET = rota(async () => {
   const ctx = await exigirUsuario();
   const gestor = podeAdministrar(ctx);
-  exigir(gestor || ehLiderDeAlgum(ctx) || areasCoordenadas(ctx).length > 0);
+  exigir(gestor || ehPastor(ctx) || ehLiderLouvor(ctx) || ehLiderDeAlgum(ctx) || areasCoordenadas(ctx).length > 0);
   const { igrejaId } = ctx;
   const [igreja, areas, cultos, grupos, usuarios, regras, indisponibilidades] = await Promise.all([
     prisma.igreja.findUnique({ where: { id: igrejaId }, select: { nome: true, logo: true } }),
@@ -160,6 +162,7 @@ export const GET = rota(async () => {
   }
   const perfil = {
     gestor,
+    liderLouvor: ehLiderLouvor(ctx),
     liderGrupos: gruposLiderados(ctx),
     coordenadorAreas: areasCoordenadas(ctx),
     euId: ctx.id,

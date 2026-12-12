@@ -12,14 +12,32 @@ export default function Login() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [msg, setMsg] = useState("");
+  const [etapa, setEtapa] = useState<"senha" | "mfa">("senha");
+  const [mfaToken, setMfaToken] = useState("");
+  const [codigoMfa, setCodigoMfa] = useState("");
 
   async function entrar() {
     setErro("");
     const r = await postJson("/api/auth/login", { identificador: email.trim(), senha });
     if (r.ok) {
       const j = await r.json().catch(() => ({}));
+      if (j.mfaRequired) {
+        setMfaToken(j.mfaToken ?? "");
+        setCodigoMfa("");
+        setEtapa("mfa");
+        return;
+      }
       window.location.href = comBase(j.usuario?.deveTrocarSenha ? "/trocar-senha" : "/");
     } else setErro((await r.json()).erro ?? "Não foi possível entrar.");
+  }
+
+  async function verificarMfa() {
+    setErro("");
+    const r = await postJson("/api/auth/mfa/verificar", { mfaToken, codigo: codigoMfa.trim() });
+    if (r.ok) {
+      const j = await r.json().catch(() => ({}));
+      window.location.href = comBase(j.usuario?.deveTrocarSenha ? "/trocar-senha" : "/");
+    } else setErro((await r.json()).erro ?? "Código inválido.");
   }
 
   async function esqueci() {
@@ -32,25 +50,48 @@ export default function Login() {
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
       <h1 className="text-2xl font-bold">Entrar</h1>
-      <div>
-        <label className={rotulo} htmlFor="login-email">E-mail, apelido ou telefone</label>
-        <input id="login-email" className={campo} type="text" autoComplete="username" placeholder="voce@exemplo.com, @apelido ou (11) 99999-0000"
-          value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
-      <div>
-        <label className={rotulo} htmlFor="login-senha">Senha</label>
-        <SenhaInput id="login-senha" autoComplete="current-password" placeholder="Sua senha"
-          value={senha} onChange={(e) => setSenha(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && entrar()} />
-      </div>
       {erro && <p role="alert" className={avisoErro}>{erro}</p>}
       {msg && <p role="status" className={avisoOk}>{msg}</p>}
-      <button onClick={() => void entrar()} className={`${botao} w-full py-3 text-lg`}>Entrar</button>
-      <button onClick={() => void esqueci()} className="w-full p-2 font-semibold text-indigo-700 underline">Esqueci minha senha</button>
-      <p className="text-center text-sm text-gray-600">
-        Primeiro acesso da sua igreja?{" "}
-        <a className="font-semibold text-indigo-700 underline" href={comBase("/setup")}>Cadastrar igreja</a>
-      </p>
+
+      {etapa === "senha" ? (
+        <>
+          <div>
+            <label className={rotulo} htmlFor="login-email">E-mail, apelido ou telefone</label>
+            <input id="login-email" className={campo} type="text" autoComplete="username" placeholder="voce@exemplo.com, @apelido ou (11) 99999-0000"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label className={rotulo} htmlFor="login-senha">Senha</label>
+            <SenhaInput id="login-senha" autoComplete="current-password" placeholder="Sua senha"
+              value={senha} onChange={(e) => setSenha(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void entrar()} />
+          </div>
+          <button onClick={() => void entrar()} className={`${botao} w-full py-3 text-lg`}>Entrar</button>
+          <button onClick={() => void esqueci()} className="w-full p-2 font-semibold text-indigo-700 underline">Esqueci minha senha</button>
+          <p className="text-center text-sm text-gray-600">
+            Primeiro acesso da sua igreja?{" "}
+            <a className="font-semibold text-indigo-700 underline" href={comBase("/setup")}>Cadastrar igreja</a>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-gray-600">
+            Senha conferida. Digite o código de <strong>6 dígitos</strong> do aplicativo autenticador —
+            ou um dos seus códigos de recuperação.
+          </p>
+          <div>
+            <label className={rotulo} htmlFor="login-mfa">Código de verificação</label>
+            <input id="login-mfa" className={campo} inputMode="text" autoComplete="one-time-code"
+              placeholder="Ex.: 123456" value={codigoMfa} onChange={(e) => setCodigoMfa(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void verificarMfa()} />
+          </div>
+          <button onClick={() => void verificarMfa()} className={`${botao} w-full py-3 text-lg`}>Verificar e entrar</button>
+          <button onClick={() => { setEtapa("senha"); setErro(""); }}
+            className="w-full p-2 font-semibold text-indigo-700 underline">
+            Voltar
+          </button>
+        </>
+      )}
     </main>
   );
 }

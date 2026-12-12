@@ -47,6 +47,7 @@ export async function carregarContexto(usuarioId: string): Promise<Contexto> {
     telefone: u.telefone,
     papelGlobal: u.papelGlobal,
     deveTrocarSenha: u.deveTrocarSenha,
+    totpAtivo: u.totpAtivo,
     grupos: Object.fromEntries(u.gruposMembro.map((g) => [g.grupoId, g.papel])),
     areas: Object.fromEntries(u.areasMembro.map((a) => [a.areaId, a.papel])),
   };

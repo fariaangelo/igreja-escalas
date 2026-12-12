@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
-import { exigir, podeAdministrar, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
+import { exigir, podeAdministrar, ehPastor, ehLiderLouvor, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
 import { bpmValido, normalizarChaveMusica } from "@/lib/importar-musica";
 
 const texto = z.string().trim().max(20000).transform((v) => v || null);
@@ -28,7 +28,7 @@ export const musicaSchema = z.object({
 // Visibilidade por grupo: gestor vê tudo; os demais só músicas sem grupo (gerais)
 // e músicas dos grupos de que são membros (em qualquer papel, vários grupos ok).
 function filtroVisibilidade(ctx: Contexto): Record<string, unknown> {
-  if (podeAdministrar(ctx)) return {};
+  if (podeAdministrar(ctx) || ehPastor(ctx) || ehLiderLouvor(ctx)) return {};
   return {
     OR: [
       { grupos: { none: {} } },
@@ -38,7 +38,7 @@ function filtroVisibilidade(ctx: Contexto): Record<string, unknown> {
 }
 
 function podeVerGrupos(ctx: Contexto, grupos: { grupoId: string }[]): boolean {
-  if (podeAdministrar(ctx) || grupos.length === 0) return true;
+  if (podeAdministrar(ctx) || ehPastor(ctx) || ehLiderLouvor(ctx) || grupos.length === 0) return true;
   return grupos.some((g) => g.grupoId in ctx.grupos);
 }
 

@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao, cartao, tituloSecao, selo, rotuloPapel, ehGestorPapel } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, rotuloPapel, ehGestorPapel } from "@/lib/ui";
 
 type Usuario = {
   id: string; nome: string; email: string; apelido: string | null; telefone: string | null;
-  papelGlobal: string; deveTrocarSenha?: boolean;
+  papelGlobal: string; deveTrocarSenha?: boolean; totpAtivo?: boolean;
 };
 type Form = { nome: string; email: string; apelido: string; telefone: string };
 
@@ -23,6 +23,11 @@ export default function Perfil() {
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [novaSenha2, setNovaSenha2] = useState("");
+  const [mfaSetup, setMfaSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  const [codigoAtivacao, setCodigoAtivacao] = useState("");
+  const [codigosRecuperacao, setCodigosRecuperacao] = useState<string[] | null>(null);
+  const [senhaDesativar, setSenhaDesativar] = useState("");
+  const [codigoDesativar, setCodigoDesativar] = useState("");
 
   useEffect(() => {
     fetchApi("/api/auth/me").then(async (r) => {
@@ -67,6 +72,34 @@ export default function Perfil() {
     setSenhaAtual(""); setNovaSenha(""); setNovaSenha2("");
     setUsuario((u) => (u ? { ...u, deveTrocarSenha: false } : u));
     setOk(true); setMsg("Senha alterada com sucesso.");
+  }
+
+  async function iniciarMfa() {
+    const r = await postJson("/api/auth/mfa/setup", {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setOk(false); setMsg(j.erro ?? "Não foi possível iniciar a ativação."); return; }
+    setMfaSetup(j); setCodigosRecuperacao(null); setCodigoAtivacao("");
+    setOk(true); setMsg("Adicione a chave ao seu aplicativo autenticador e confirme com o código de 6 dígitos.");
+  }
+
+  async function confirmarMfa() {
+    const r = await postJson("/api/auth/mfa/confirmar", { codigo: codigoAtivacao.trim() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setOk(false); setMsg(j.erro ?? "Código inválido."); return; }
+    setCodigosRecuperacao(j.codigosRecuperacao ?? []);
+    setMfaSetup(null); setCodigoAtivacao("");
+    setUsuario((u) => (u ? { ...u, totpAtivo: true } : u));
+    setOk(true); setMsg("Verificação em duas etapas ativada. Guarde os códigos de recuperação!");
+  }
+
+  async function desativarMfa() {
+    if (!window.confirm("Desativar a verificação em duas etapas? Sua conta ficará só com a senha.")) return;
+    const r = await postJson("/api/auth/mfa/desativar", { senhaAtual: senhaDesativar, codigo: codigoDesativar.trim() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setOk(false); setMsg(j.erro ?? "Não foi possível desativar."); return; }
+    setSenhaDesativar(""); setCodigoDesativar("");
+    setUsuario((u) => (u ? { ...u, totpAtivo: false } : u));
+    setOk(true); setMsg("Verificação em duas etapas desativada.");
   }
 
   const campoTexto = (chave: keyof Form, rotuloCampo: string, placeholder: string, dica?: string) => (
@@ -114,7 +147,7 @@ export default function Perfil() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className={rotulo} htmlFor="perfil-senha-nova">Nova senha</label>
-            <SenhaInput id="perfil-senha-nova" autoComplete="new-password" placeholder="Mínimo 8 caracteres"
+            <SenhaInput id="perfil-senha-nova" autoComplete="new-password" placeholder="Mínimo 12 caracteres"
               value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} />
           </div>
           <div>
@@ -126,6 +159,72 @@ export default function Perfil() {
         </div>
         <button className={botao} onClick={() => void trocarSenha()}>Alterar senha</button>
       </section>
+
+      {usuario && (ehGestorPapel(usuario.papelGlobal) || usuario.papelGlobal === "PASTOR") && (
+        <section className={`${cartao} space-y-3`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className={tituloSecao}>Verificação em duas etapas</h2>
+            <span className={`${selo} ${usuario.totpAtivo ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`}>
+              {usuario.totpAtivo ? "ativada" : "desativada"}
+            </span>
+          </div>
+          <p className="text-gray-600">
+            Para administrador/pastor: no login, além da senha o app pede um código de 6 dígitos
+            do aplicativo autenticador (Google Authenticator, Authy etc.). Sem o código, a senha sozinha não entra.
+          </p>
+
+          {!usuario.totpAtivo && !mfaSetup && (
+            <button className={botaoSecundario} onClick={() => void iniciarMfa()}>Ativar verificação em duas etapas</button>
+          )}
+
+          {mfaSetup && !usuario.totpAtivo && (
+            <div className="space-y-3 rounded-xl bg-gray-50 p-3">
+              <p className="text-sm text-gray-600">
+                Adicione esta chave no aplicativo autenticador (ou escaneie o QR code dele a partir dela):
+              </p>
+              <p className="break-all font-mono text-sm font-bold">{mfaSetup.secret}</p>
+              <p className="break-all text-xs text-gray-500">{mfaSetup.otpauthUrl}</p>
+              <p className="text-sm text-gray-600">Depois digite o código de 6 dígitos gerado pelo aplicativo:</p>
+              <div className="flex flex-wrap gap-2">
+                <input className="w-44 rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm" inputMode="numeric"
+                  placeholder="123456" value={codigoAtivacao} onChange={(e) => setCodigoAtivacao(e.target.value)} aria-label="Código de confirmação" />
+                <button className={botao} onClick={() => void confirmarMfa()}>Confirmar ativação</button>
+              </div>
+            </div>
+          )}
+
+          {codigosRecuperacao && (
+            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <p className="font-semibold text-amber-900">Códigos de recuperação (guarde em local seguro — só aparecem agora):</p>
+              <p className="font-mono text-sm">{codigosRecuperacao.join("  ·  ")}</p>
+              <button className={botaoSecundario}
+                onClick={() => { void navigator.clipboard?.writeText(codigosRecuperacao.join("\n")); setOk(true); setMsg("Códigos copiados."); }}>
+                Copiar códigos
+              </button>
+              <p className="text-sm text-amber-800">Cada código serve uma vez, se você perder o celular. Sem eles e sem o aplicativo, o acesso fica bloqueado.</p>
+            </div>
+          )}
+
+          {usuario.totpAtivo && (
+            <div className="space-y-3 border-t border-gray-100 pt-3">
+              <p className="text-sm text-gray-600">Para desativar, confirme sua senha atual e um código atual:</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={rotulo} htmlFor="mfa-senha-atual">Senha atual</label>
+                  <SenhaInput id="mfa-senha-atual" autoComplete="current-password" placeholder="Sua senha"
+                    value={senhaDesativar} onChange={(e) => setSenhaDesativar(e.target.value)} />
+                </div>
+                <div>
+                  <label className={rotulo} htmlFor="mfa-codigo-off">Código do aplicativo</label>
+                  <input id="mfa-codigo-off" className={campo} placeholder="123456" value={codigoDesativar}
+                    onChange={(e) => setCodigoDesativar(e.target.value)} />
+                </div>
+              </div>
+              <button className={botaoSecundario} onClick={() => void desativarMfa()}>Desativar verificação em duas etapas</button>
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

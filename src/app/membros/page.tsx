@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
 import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
-import { IconeLapiz, IconeX, IconeCheck } from "@/lib/icones";
+import { IconeLapiz, IconeX } from "@/lib/icones";
 
 type Usuario = {
   id: string; nome: string; email: string; apelido?: string | null; telefone: string | null;
@@ -111,16 +111,12 @@ export default function Membros() {
     await carregar();
   }
 
-  async function alternarAtivo(u: Usuario) {
-    const acao = u.ativo ? "desativar" : "ativar";
-    if (!window.confirm(`${acao.charAt(0).toUpperCase() + acao.slice(1)} ${u.nome}? ${u.ativo ? "Ele não conseguirá mais entrar no app." : "Ele voltará a conseguir entrar."}`)) return;
-    const r = await fetchApi(`/api/usuarios/${u.id}`, {
-      method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ativo: !u.ativo }),
-    });
+  async function excluirConta(u: Usuario) {
+    if (!window.confirm(`Excluir permanentemente a conta de ${u.nome} (${u.email})?\n\nO acesso, as funções e os grupos serão removidos. Se houver escalas/regras vinculadas, o sistema bloqueia a exclusão.`)) return;
+    const r = await fetchApi(`/api/usuarios/${u.id}`, { method: "DELETE" });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return falhar(j.erro || "Não foi possível atualizar.");
-    salvarMsg(`Membro ${u.ativo ? "desativado" : "ativado"}.`);
+    if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível excluir a conta.");
+    salvarMsg(`Conta de ${u.nome} excluída.`);
     await carregar();
   }
 
@@ -192,11 +188,12 @@ export default function Membros() {
                       <option value="MEMBRO">Membro (usa escalas e confirma presença)</option>
                       <option value="ADMIN">Administrador (configurações, membros e escalas)</option>
                       <option value="PASTOR">Pastor (todos os acessos, como administrador)</option>
+                      <option value="LIDER_LOUVOR">Líder de louvor (louvores e escalas de louvor)</option>
                     </select>
                   </div>
                   <div>
                     <label className={rotulo} htmlFor="m-senha">Senha inicial</label>
-                    <SenhaInput id="m-senha" autoComplete="new-password" placeholder="Mínimo 8 caracteres"
+                    <SenhaInput id="m-senha" autoComplete="new-password" placeholder="Mínimo 12 caracteres"
                       value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
                   </div>
                   <div>
@@ -224,6 +221,7 @@ export default function Membros() {
                       <option value="MEMBRO">Membro</option>
                       <option value="ADMIN">Administrador</option>
                       <option value="PASTOR">Pastor</option>
+                      <option value="LIDER_LOUVOR">Líder de louvor</option>
                     </select>
                   </div>
                 </div>
@@ -278,13 +276,12 @@ export default function Membros() {
                               <option value="MEMBRO">Membro</option>
                               <option value="ADMIN">Administrador</option>
                               <option value="PASTOR">Pastor</option>
+                              <option value="LIDER_LOUVOR">Líder de louvor</option>
                             </select>
                           </div>
-                          <label className="flex items-end gap-2 pb-2 font-medium">
-                            <input type="checkbox" className="h-5 w-5" checked={editando.ativo}
-                              onChange={(e) => setEditando({ ...editando, ativo: e.target.checked })} />
-                            Acesso ativo
-                          </label>
+                          <p className="flex items-end pb-2 text-sm text-gray-500">
+                            Para remover o acesso, exclua a conta (botão X na lista).
+                          </p>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div>
@@ -368,7 +365,7 @@ export default function Membros() {
                           <p className="truncate font-semibold">
                             {u.nome}
                             {u.id === euId && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>você</span>}
-                            <span className={`${selo} ml-2 ${u.papelGlobal === "PASTOR" ? "bg-violet-100 text-violet-800" : ehGestorPapel(u.papelGlobal) ? "bg-indigo-100 text-indigo-800" : "bg-gray-200 text-gray-700"}`}>
+                            <span className={`${selo} ml-2 ${u.papelGlobal === "PASTOR" ? "bg-violet-100 text-violet-800" : u.papelGlobal === "LIDER_LOUVOR" ? "bg-cyan-100 text-cyan-800" : ehGestorPapel(u.papelGlobal) ? "bg-indigo-100 text-indigo-800" : "bg-gray-200 text-gray-700"}`}>
                               {rotuloPapel(u.papelGlobal)}
                             </span>
                             {u.deveTrocarSenha && <span className={`${selo} ml-1 bg-amber-100 text-amber-800`}>senha temporária</span>}
@@ -382,11 +379,12 @@ export default function Membros() {
                             <IconeLapiz />
                           </button>
                           <button
-                            className={`${iconeBtn} ${u.ativo ? "text-red-600 hover:bg-red-50" : "text-emerald-600 hover:bg-emerald-50"}`}
-                            title={u.ativo ? "Desativar acesso" : "Ativar acesso"}
-                            aria-label={`${u.ativo ? "Desativar" : "Ativar"} ${u.nome}`}
-                            onClick={() => void alternarAtivo(u)}>
-                            {u.ativo ? <IconeX /> : <IconeCheck />}
+                            className={`${iconeBtn} text-red-600 hover:bg-red-50 disabled:opacity-40`}
+                            title={u.id === euId ? "Você não pode excluir a si mesmo" : "Excluir conta"}
+                            aria-label={`Excluir conta de ${u.nome}`}
+                            disabled={u.id === euId}
+                            onClick={() => void excluirConta(u)}>
+                            <IconeX />
                           </button>
                         </div>
                       </div>
