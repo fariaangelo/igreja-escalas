@@ -35,9 +35,9 @@ function montarEscalasAutomaticas(
     const pessoas = r.pessoas.map((p) => p.usuarioId);
     const ini = r.tipo === "RODIZIO" ? indiceRodizio(data, r.ancora ?? data, r.aCadaSemanas, pessoas.length) : 0;
     const ehVocal = ehFuncaoVocal(v.funcao.nome);
-    // Vocal em regra FIXA: todos os vocais da lista entram (cada grupo tem vários).
-    // Em RODIZIO, a quantidade da vaga continua definindo quantos são escolhidos.
-    const quantidade = ehVocal && r.tipo === "FIXO" ? pessoas.length : v.quantidade;
+    // Regra FIXA: entram todas as pessoas da lista, em qualquer função (nenhuma fica travada).
+    // Em RODIZIO, a quantidade da vaga continua definindo quantos são escolhidos por vez.
+    const quantidade = r.tipo === "FIXO" ? pessoas.length : v.quantidade;
     // Vocal fica no grupo da regra quando ele toca neste culto; instrumentos são do culto todo.
     const grupoId = ehVocal && r.grupoId && gruposDoEvento.includes(r.grupoId) ? r.grupoId : null;
     return escolherPessoas(pessoas, ini, Math.min(quantidade, pessoas.length),
@@ -272,12 +272,9 @@ export async function atribuir(
       ? `${usuario.nome} já está escalado como vocal deste grupo neste culto.`
       : `${usuario.nome} já está escalado nesta função neste culto.`);
 
-  // Vocal por grupo é liberado: cada grupo tem vários vocais, então não há teto por grupo.
-  if (!vocal) {
-    const preenchidas = await prisma.escala.count({ where: { eventoId: evento.id, funcaoId: vaga.funcaoId } });
-    if (preenchidas >= vaga.quantidade)
-      throw new HttpError(400, `A vaga de ${vaga.funcao.nome} já está completa (${vaga.quantidade}).`);
-  }
+  // Nenhuma função é travada na atribuição manual: qualquer função cadastrada
+  // (instrumento, vocal, pastor etc.) pode ter vários músicos/pessoas no mesmo culto.
+  // A quantidade da vaga continua valendo apenas como referência da geração automática.
 
   const dia = new Date(`${dataLocalISO(evento.dataHora)}T00:00:00Z`);
   if (await prisma.indisponibilidade.findFirst({

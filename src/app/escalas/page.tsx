@@ -161,10 +161,6 @@ export default function Escalas() {
     )) setSelecionado((p) => ({ ...p, [chave]: "" }));
   }
 
-  async function ajustarQtd(e: Evento, funcaoId: string, quantidade: number) {
-    await enviarAcao({ acao: "ajustar_vaga", eventoId: e.id, funcaoId, quantidade }, "Quantidade de vagas atualizada.");
-  }
-
   async function adicionarFuncaoAoCulto(e: Evento) {
     const funcaoId = funcaoParaAdicionar[e.id];
     if (!funcaoId) { setOk(false); setMsg("Escolha a função/instrumento para adicionar a este culto."); return; }
@@ -570,12 +566,11 @@ export default function Escalas() {
           )}
           <div className="mt-3 space-y-2.5">
             {e.vagas.some((v) => ehFuncaoVocal(v.funcao.nome)) && (
-              <p className="text-sm text-gray-500">Instrumentos (levitas) e demais funções ficam nesta lista; **vocais são escalados dentro de cada grupo**, abaixo.</p>
+              <p className="text-sm text-gray-500">Instrumentos (levitas) e todas as outras funções ficam nesta lista, **sem limite de quantidade**; vocais também são escalados dentro de cada grupo, abaixo.</p>
             )}
             {e.vagas.filter((v) => !ehFuncaoVocal(v.funcao.nome)).map((v) => {
               const daFuncao = e.escalas.filter((x) => x.funcaoId === v.funcaoId);
-              const vocalLivre = ehFuncaoVocal(v.funcao.nome);
-              const completa = !vocalLivre && daFuncao.length >= (v.quantidade ?? 1);
+              const completa = false; // nenhuma função é travada: sempre dá para adicionar mais uma pessoa
               const candidatos = (usuariosEscala ?? []).filter((u) =>
                 u.funcoes.some((f) => f.funcaoId === v.funcaoId) && !daFuncao.some((x) => x.usuarioId === u.id));
               const chave = `${e.id}:${v.funcaoId}`;
@@ -586,22 +581,8 @@ export default function Escalas() {
                       {v.funcao.nome}
                       {v.obrigatoria && <span className="ml-1 text-xs font-semibold text-red-600">obrigatória</span>}
                       <span className="ml-2 text-sm font-normal text-gray-500">
-                        {vocalLivre
-                          ? <>{daFuncao.length} escalado(s) · <span className="font-semibold text-indigo-700">sem limite</span></>
-                          : <>{daFuncao.length}/{v.quantidade ?? 1}</>}
+                        {daFuncao.length} escalado(s) · <span className="font-semibold text-indigo-700">sem limite</span>
                       </span>
-                      {podeEscalarEsc && !vocalLivre && (
-                        <span className="ml-2 inline-flex items-center gap-1 align-middle">
-                          <button className="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-sm font-bold disabled:opacity-40"
-                            disabled={daFuncao.length >= (v.quantidade ?? 1)}
-                            title={`Diminuir vagas de ${v.funcao.nome}`} aria-label={`Diminuir vagas de ${v.funcao.nome}`}
-                            onClick={() => void ajustarQtd(e, v.funcaoId, Math.max(1, (v.quantidade ?? 1) - 1))}>−</button>
-                          <button className="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-sm font-bold disabled:opacity-40"
-                            disabled={(v.quantidade ?? 1) >= 20}
-                            title={`Aumentar vagas de ${v.funcao.nome}`} aria-label={`Aumentar vagas de ${v.funcao.nome}`}
-                            onClick={() => void ajustarQtd(e, v.funcaoId, Math.min(20, (v.quantidade ?? 1) + 1))}>+</button>
-                        </span>
-                      )}
                     </p>
                     {daFuncao.length === 0 && (
                       <span className={v.obrigatoria ? "font-semibold text-red-700" : "font-semibold text-gray-500"}>Em aberto</span>
@@ -649,9 +630,7 @@ export default function Escalas() {
                         <option value="">Escolher pessoa com {v.funcao.nome}…</option>
                         {candidatos.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
                       </select>
-                      <button className={botaoSecundario} onClick={() => void atribuir(e, v.funcaoId)}>
-                        {vocalLivre ? (daFuncao.length ? "Adicionar outro vocal" : "Adicionar vocal") : "Atribuir"}
-                      </button>
+                      <button className={botaoSecundario} onClick={() => void atribuir(e, v.funcaoId)}>Atribuir</button>
                     </div>
                   )}
                   {podeEscalarEsc && completa && <p className="mt-1.5 text-sm text-gray-500">Vaga completa.</p>}
