@@ -49,7 +49,7 @@ export default function Login() {
 
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
-      <h1 className="text-2xl font-bold">Entrar</h1>
+      <h1 className="text-xl font-bold">Entrar</h1>
       {erro && <p role="alert" className={avisoErro}>{erro}</p>}
       {msg && <p role="status" className={avisoOk}>{msg}</p>}
 
@@ -66,7 +66,7 @@ export default function Login() {
               value={senha} onChange={(e) => setSenha(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void entrar()} />
           </div>
-          <button onClick={() => void entrar()} className={`${botao} w-full py-3 text-lg`}>Entrar</button>
+          <button onClick={() => void entrar()} className={`${botao} w-full py-3 text-base`}>Entrar</button>
           <button onClick={() => void esqueci()} className="w-full p-2 font-semibold text-indigo-700 underline">Esqueci minha senha</button>
           <p className="text-center text-sm text-gray-600">
             Primeiro acesso da sua igreja?{" "}
@@ -85,7 +85,7 @@ export default function Login() {
               placeholder="Ex.: 123456" value={codigoMfa} onChange={(e) => setCodigoMfa(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void verificarMfa()} />
           </div>
-          <button onClick={() => void verificarMfa()} className={`${botao} w-full py-3 text-lg`}>Verificar e entrar</button>
+          <button onClick={() => void verificarMfa()} className={`${botao} w-full py-3 text-base`}>Verificar e entrar</button>
           <button onClick={() => { setEtapa("senha"); setErro(""); }}
             className="w-full p-2 font-semibold text-indigo-700 underline">
             Voltar

@@ -38,7 +38,7 @@ export default function Logo({ logo }: { logo?: string | null }) {
 
   return (
     <section className="space-y-2 border-t border-gray-100 pt-3">
-      <h3 className="text-lg font-bold text-gray-800">Logomarca da igreja</h3>
+      <h3 className="text-base font-bold text-gray-800">Logomarca da igreja</h3>
       {logo ? (
         <p className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}

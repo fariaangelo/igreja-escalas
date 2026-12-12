@@ -117,7 +117,7 @@ export default function Config() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold text-[#1e3a8a]">Configurações</h1>
+      <h1 className="text-xl font-bold text-[#1e3a8a]">Configurações</h1>
       {msg && <p role="status" className={ok ? avisoOk : avisoErro}>{msg}</p>}
       <nav className="flex flex-wrap gap-2" aria-label="Configurações rápidas">
         <a href={comBase("/config/regras")} className={botaoSecundario}>Regras de escala (fixo/rodízio)</a>
@@ -271,7 +271,7 @@ export default function Config() {
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg font-bold">{a.nome}</h3>
+                <h3 className="text-base font-bold">{a.nome}</h3>
                 {gestor && (
                   <div className="flex gap-1.5">
                     <button className={iconeBtn} title="Editar ministério" aria-label={`Editar ${a.nome}`} onClick={() => setEditArea({ id: a.id, nome: a.nome })}><IconeLapiz /></button>

@@ -59,7 +59,7 @@ export default function MinhasEscalas() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold text-[#1e3a8a]">Minhas escalas</h1>
+      <h1 className="text-xl font-bold text-[#1e3a8a]">Minhas escalas</h1>
       <p className="text-gray-600">Seus próximos cultos, com as suas funções e os louvores de cada um para ensaiar.</p>
       {msg && (
         <p role="status" className={erro
@@ -76,7 +76,7 @@ export default function MinhasEscalas() {
       {eventos?.map((e) => (
         <section key={e.id} className={cartao}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold">
+            <h2 className="text-base font-bold">
               {e.titulo}
               {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
             </h2>

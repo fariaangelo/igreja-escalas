@@ -59,7 +59,10 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
       setTodosGrupos(j.todosGrupos ?? []);
       setGruposMusica(j.musica.grupos ?? []);
       setGruposSelecionados((j.musica.grupos ?? []).map((g: GrupoRef) => g.id));
-      setEditar(false); // abre em leitura (ensaio), mesmo para quem pode editar
+      // Abre em leitura (ensaio) por padrão; vindo da lista com "?editar=1"
+      // (quem pode editar) já abre o formulário de edição.
+      const querEditar = new URLSearchParams(window.location.search).get("editar") === "1";
+      setEditar(Boolean(j.podeEditar && querEditar));
       setCarregado(true);
     });
   }, [id, nova]);
@@ -179,8 +182,8 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold sm:text-3xl">{nova ? "Nova música" : (f.titulo || "Música")}</h1>
-          {!editar && f.artista && <p className="mt-0.5 text-lg text-gray-600">{f.artista}</p>}
+          <h1 className="text-xl font-bold sm:text-2xl">{nova ? "Nova música" : (f.titulo || "Música")}</h1>
+          {!editar && f.artista && <p className="mt-0.5 text-base text-gray-600">{f.artista}</p>}
         </div>
         {carregado && podeEditar && !editar && (
           <button className={botaoSecundario} onClick={() => { setMsg(""); setEditar(true); }}>Editar</button>
@@ -367,7 +370,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
             </div>
           </details>
           <div className="flex flex-wrap gap-2 pt-1">
-            <button onClick={() => void salvar()} className={`${botao} py-3 text-lg`}>Salvar música</button>
+            <button onClick={() => void salvar()} className={`${botao} py-3 text-base`}>Salvar música</button>
             <button onClick={cancelarEdicao} className={botaoSecundario}>Cancelar</button>
             {!nova && (
               <button onClick={() => void salvar(!ativa)} className={`${botaoSecundario} ${ativa ? "text-red-700" : ""}`}>

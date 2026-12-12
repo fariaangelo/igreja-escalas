@@ -32,7 +32,7 @@ export default function TrocarSenha() {
 
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
-      <h1 className="text-2xl font-bold">Trocar senha</h1>
+      <h1 className="text-xl font-bold">Trocar senha</h1>
       <p className={cartao}>
         Você entrou com uma <strong>senha temporária</strong>. Por segurança, defina agora a sua
         senha pessoal para continuar usando o aplicativo.
@@ -55,7 +55,7 @@ export default function TrocarSenha() {
           onKeyDown={(e) => e.key === "Enter" && void salvar()} />
       </div>
       {erro && <p role="alert" className={avisoErro}>{erro}</p>}
-      <button onClick={() => void salvar()} disabled={enviando} className={`${botao} w-full py-3 text-lg`}>
+      <button onClick={() => void salvar()} disabled={enviando} className={`${botao} w-full py-3 text-base`}>
         {enviando ? "Salvando…" : "Salvar nova senha e entrar"}
       </button>
     </main>

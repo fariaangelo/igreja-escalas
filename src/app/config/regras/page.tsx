@@ -115,7 +115,7 @@ export default function Regras() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-[#1e3a8a]">Regras de escala</h1>
+        <h1 className="text-xl font-bold text-[#1e3a8a]">Regras de escala</h1>
         {!form && <button className={botao} onClick={() => setForm(novaRegra())} disabled={!dados}>Nova regra</button>}
       </div>
       <p className="text-gray-600">

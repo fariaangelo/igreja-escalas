@@ -10,7 +10,7 @@ export const botao = "rounded-lg bg-indigo-700 px-4 py-2.5 font-semibold text-wh
 export const botaoSecundario = "rounded-lg border border-gray-300 bg-white px-4 py-2.5 font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50";
 export const botaoPerigo = "rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50";
 export const cartao = "rounded-2xl border border-gray-200 bg-white p-4 shadow-sm";
-export const tituloSecao = "text-xl font-bold text-[#1e3a8a]";
+export const tituloSecao = "text-lg font-bold text-[#1e3a8a]";
 export const selo = "inline-block rounded-full px-2.5 py-0.5 text-xs font-bold";
 export const iconeBtn = "shrink-0 rounded-lg border border-gray-200 bg-white p-2 text-gray-600 transition hover:bg-gray-50";
 

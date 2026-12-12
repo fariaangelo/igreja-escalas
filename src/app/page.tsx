@@ -43,7 +43,7 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Louvor &amp; Escalas</h1>
+        <h1 className="text-xl font-bold">Louvor &amp; Escalas</h1>
         <p className="mt-1 text-gray-600">Organização dos cultos, das escalas e das músicas da igreja.</p>
       </div>
       {usuario === undefined && <p className={cartao}>Carregando…</p>}

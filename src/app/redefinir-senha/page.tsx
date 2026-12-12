@@ -22,7 +22,7 @@ export default function RedefinirSenha() {
 
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
-      <h1 className="text-2xl font-bold">Nova senha</h1>
+      <h1 className="text-xl font-bold">Nova senha</h1>
       {ok ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">
           Senha alterada. <a className="text-indigo-700 underline" href={comBase("/login")}>Entrar</a>
@@ -41,7 +41,7 @@ export default function RedefinirSenha() {
               onKeyDown={(e) => e.key === "Enter" && void salvar()} />
           </div>
           {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800">{erro}</p>}
-          <button onClick={() => void salvar()} className={`${botao} w-full py-3 text-lg`}>Salvar nova senha</button>
+          <button onClick={() => void salvar()} className={`${botao} w-full py-3 text-base`}>Salvar nova senha</button>
         </>
       )}
     </main>

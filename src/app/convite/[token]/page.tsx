@@ -36,7 +36,7 @@ export default function Convite() {
 
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
-      <h1 className="text-2xl font-bold">Aceitar convite</h1>
+      <h1 className="text-xl font-bold">Aceitar convite</h1>
       {email === null && erro && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800">{erro}</p>
       )}
@@ -75,7 +75,7 @@ export default function Convite() {
               onKeyDown={(e) => e.key === "Enter" && void criar()} />
           </div>
           {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800">{erro}</p>}
-          <button onClick={() => void criar()} className={`${botao} w-full py-3 text-lg`}>Criar conta e entrar</button>
+          <button onClick={() => void criar()} className={`${botao} w-full py-3 text-base`}>Criar conta e entrar</button>
         </>
       )}
     </main>

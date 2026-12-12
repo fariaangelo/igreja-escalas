@@ -64,7 +64,7 @@ export default function Setup() {
 
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
-      <h1 className="text-2xl font-bold">Cadastrar igreja</h1>
+      <h1 className="text-xl font-bold">Cadastrar igreja</h1>
 
       {estado === "carregando" && <p className={cartao}>Verificando…</p>}
       {estado === "erro" && (
@@ -119,7 +119,7 @@ export default function Setup() {
               placeholder="Repita a senha" value={senha2} onChange={(e) => setSenha2(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void cadastrar()} />
           </div>
-          <button onClick={() => void cadastrar()} disabled={enviando} className={`${botao} w-full py-3 text-lg`}>
+          <button onClick={() => void cadastrar()} disabled={enviando} className={`${botao} w-full py-3 text-base`}>
             {enviando ? "Cadastrando…" : "Cadastrar igreja e entrar"}
           </button>
           <p className="text-center text-sm text-gray-600">

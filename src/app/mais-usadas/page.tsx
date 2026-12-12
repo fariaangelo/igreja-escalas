@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi } from "@/lib/api-client";
-import { campo, rotulo, cartao, selo, comBase } from "@/lib/ui";
+import { campo, rotulo, cartao, comBase } from "@/lib/ui";
 
 type Musica = {
   id: string; titulo: string; artista: string | null; tomOriginal: string | null; bpm: number | null;
@@ -10,8 +10,9 @@ type Musica = {
 };
 
 const fmtData = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(iso)) : "nunca usada num culto";
+  iso ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(iso)) : "nunca usada";
 
+// Tela de consulta: ranking em tabela, sem edição (a edição fica em Músicas).
 export default function MaisUsadas() {
   const [limite, setLimite] = useState(20);
   const [musicas, setMusicas] = useState<Musica[]>();
@@ -27,11 +28,13 @@ export default function MaisUsadas() {
   }, [limite]);
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-[#1e3a8a]">Louvores mais utilizados</h1>
-          <p className="mt-1 text-gray-600">Ranking das músicas conforme os cultos em que foram atribuídas (tela Escalas).</p>
+          <h1 className="text-xl font-bold text-[#1e3a8a]">Louvores mais utilizados</h1>
+          <p className="mt-1 text-sm text-gray-600">
+            Ranking das músicas conforme os cultos em que foram atribuídas (tela Escalas). Somente consulta.
+          </p>
         </div>
         <div>
           <label className={rotulo} htmlFor="mu-limite">Mostrar</label>
@@ -45,6 +48,7 @@ export default function MaisUsadas() {
       </div>
 
       {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800">{erro}</p>}
+      {!musicas && !erro && <p className="text-sm text-gray-600">Carregando ranking…</p>}
       {musicas && musicas.length === 0 && (
         <p className={cartao}>
           Nenhum louvor atribuído a culto ainda. Monte o repertório em <strong>Escalas</strong> (seção “Louvores do culto”)
@@ -52,35 +56,40 @@ export default function MaisUsadas() {
         </p>
       )}
 
-      <ol className="space-y-2">
-        {musicas?.map((m, i) => (
-          <li key={m.id}>
-            <a href={comBase(`/musicas/${m.id}`)}
-              className={`${cartao} flex items-center gap-3 transition hover:border-indigo-300 hover:shadow-md`}>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-base font-bold text-indigo-800">
-                {i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate">{m.titulo}</strong>
-                <span className="block truncate text-sm text-gray-600">
-                  {m.artista ? `${m.artista} · ` : ""}último uso {fmtData(m.ultimoUso)}
-                </span>
-                {m.grupos.length > 0 && (
-                  <span className="mt-0.5 flex flex-wrap gap-1">
-                    {m.grupos.map((g) => (
-                      <span key={g.id} className={`${selo} bg-violet-100 text-violet-800`}>{g.nome}</span>
-                    ))}
-                  </span>
-                )}
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className={`${selo} bg-emerald-100 text-emerald-800`}>{m.usos} culto(s)</span>
-                {m.tomOriginal && <span className="text-sm text-gray-500">Tom {m.tomOriginal}</span>}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ol>
+      {musicas && musicas.length > 0 && (
+        <div className={`${cartao} overflow-x-auto p-0`}>
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+              <tr>
+                <th className="px-3 py-2 text-right">#</th>
+                <th className="px-3 py-2">Música</th>
+                <th className="px-3 py-2">Artista</th>
+                <th className="px-3 py-2">Tom</th>
+                <th className="px-3 py-2">Grupos</th>
+                <th className="px-3 py-2 text-right">Cultos</th>
+                <th className="px-3 py-2">Último uso</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {musicas.map((m, i) => (
+                <tr key={m.id} className="align-top transition hover:bg-gray-50">
+                  <td className="px-3 py-2 text-right font-bold text-indigo-800">{i + 1}</td>
+                  <td className="px-3 py-2 font-semibold text-gray-900">{m.titulo}</td>
+                  <td className="px-3 py-2 text-gray-600">{m.artista ?? "—"}</td>
+                  <td className="px-3 py-2 text-gray-600">{m.tomOriginal ?? "—"}</td>
+                  <td className="px-3 py-2 text-violet-700">{m.grupos.length > 0 ? m.grupos.map((g) => g.nome).join(", ") : "—"}</td>
+                  <td className="px-3 py-2 text-right">
+                    <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                      {m.usos}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-gray-600">{fmtData(m.ultimoUso)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </main>
   );
 }

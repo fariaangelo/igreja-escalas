@@ -231,7 +231,7 @@ export default function Escalas() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold text-[#1e3a8a]">Escalas</h1>
+      <h1 className="text-xl font-bold text-[#1e3a8a]">Escalas</h1>
 
       <section className={`${cartao} flex flex-wrap items-end gap-3`}>
         <div className="min-w-44 flex-1">
@@ -246,7 +246,7 @@ export default function Escalas() {
 
       <section className={`${cartao} space-y-2`} aria-label="Calendário de cultos">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-bold capitalize text-[#1e3a8a]">{nomeMes}</h2>
+          <h2 className="text-base font-bold capitalize text-[#1e3a8a]">{nomeMes}</h2>
           <div className="flex gap-1.5">
             <button className={botaoSecundario} onClick={() => mudarMes(-1)} aria-label="Mês anterior">←</button>
             <button className={botaoSecundario} onClick={() => mudarMes(1)} aria-label="Próximo mês">→</button>
@@ -290,7 +290,7 @@ export default function Escalas() {
       {dados?.eventos.length === 0 && <p className={cartao}>Nenhum culto neste mês. {dados.podeGerar ? "Use “Gerar escala do mês” para criar os cultos a partir dos modelos." : ""}</p>}
       {diaSelecionado && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold capitalize text-[#1e3a8a]">
+          <h2 className="text-base font-bold capitalize text-[#1e3a8a]">
             {new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(`${diaSelecionado}T12:00:00-03:00`))}
           </h2>
           <button className={botaoSecundario} onClick={() => setDiaSelecionado("")}>Ver mês inteiro</button>
@@ -304,7 +304,7 @@ export default function Escalas() {
         <section key={e.id} className={cartao}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-lg font-bold">{e.titulo}
+              <h2 className="text-base font-bold">{e.titulo}
                 {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
               </h2>
               <p className="text-sm text-gray-600">{quando.format(new Date(e.dataHora))}</p>

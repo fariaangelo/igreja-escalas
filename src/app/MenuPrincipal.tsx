@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ehGestorPapel, comBase, BASE_PATH } from "@/lib/ui";
-import { fetchApi } from "@/lib/api-client";
+import { fetchApi, postJson } from "@/lib/api-client";
 
 type Perfil = { gestor: boolean; liderOuCoordenador: boolean } | null;
 
@@ -35,6 +35,7 @@ export default function MenuPrincipal() {
   const [perfil, setPerfil] = useState<Perfil>(null);
   const [bloqueado, setBloqueado] = useState(false);
   const [escuro, setEscuro] = useState(false);
+  const [saindo, setSaindo] = useState(false);
 
   useEffect(() => {
     setEscuro(document.documentElement.classList.contains("dark"));
@@ -61,6 +62,12 @@ export default function MenuPrincipal() {
     setEscuro(novo);
     document.documentElement.classList.toggle("dark", novo);
     try { localStorage.setItem("tema", novo ? "escuro" : "claro"); } catch { /* sem localStorage */ }
+  }
+
+  async function sair() {
+    setSaindo(true);
+    try { await postJson("/api/auth/logout", {}); } catch { /* segue para o login mesmo assim */ }
+    window.location.href = comBase("/login");
   }
 
   if (bloqueado) return null;
@@ -101,12 +108,20 @@ export default function MenuPrincipal() {
             {i.texto}
           </a>
         ))}
-        <button onClick={alternarTema}
-          className="ml-auto shrink-0 rounded-full bg-white/15 p-1.5 text-white transition hover:bg-white/25"
-          title={escuro ? "Tema claro" : "Tema escuro"}
-          aria-label={escuro ? "Usar tema claro" : "Usar tema escuro"}>
-          {escuro ? <IconeSol /> : <IconeLua />}
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {perfil && (
+            <button onClick={() => void sair()} disabled={saindo}
+              className="whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-600/80 disabled:opacity-50 sm:text-xs">
+              {saindo ? "Saindo…" : "Sair"}
+            </button>
+          )}
+          <button onClick={alternarTema}
+            className="shrink-0 rounded-full bg-white/15 p-1.5 text-white transition hover:bg-white/25"
+            title={escuro ? "Tema claro" : "Tema escuro"}
+            aria-label={escuro ? "Usar tema claro" : "Usar tema escuro"}>
+            {escuro ? <IconeSol /> : <IconeLua />}
+          </button>
+        </div>
       </div>
     </nav>
   );

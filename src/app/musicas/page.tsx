@@ -79,7 +79,7 @@ export default function Musicas() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Músicas</h1>
+        <h1 className="text-xl font-bold">Músicas</h1>
         <div className="flex gap-2">
           <a href={comBase("/mais-usadas")} className={`${botaoSecundario} inline-block`}>Mais utilizadas</a>
           {dados?.podeEditar && (
@@ -89,7 +89,7 @@ export default function Musicas() {
       </div>
       {dados?.gestor && (
         <section className={`${cartao} space-y-3`}>
-          <h2 className="text-lg font-bold text-[#1e3a8a]">Importar músicas (HolyLyrics)</h2>
+          <h2 className="text-base font-bold text-[#1e3a8a]">Importar músicas (HolyLyrics)</h2>
           <p className="text-sm text-gray-500">Área do administrador/pastor. Líderes cadastram e editam músicas uma a uma.</p>
           <p className="text-sm text-gray-600">
             Exporte em lote no HolyLyrics (JSON ou TXT) e selecione os arquivos aqui.
@@ -140,20 +140,25 @@ export default function Musicas() {
         Ver arquivadas
       </label>
       {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800">{erro}</p>}
-      {!busca && !arquivadas && (
-        <p className="text-sm text-gray-600">Use a busca para encontrar músicas do repertório.</p>
+      {!dados && !erro && <p className="text-sm text-gray-600">Carregando músicas…</p>}
+      {dados && dados.musicas.length === 0 && !erro && (
+        <p className={cartao}>
+          {busca || arquivadas ? "Nenhuma música encontrada." : "Nenhuma música cadastrada ainda."}
+        </p>
       )}
-      {(busca || arquivadas) && dados && dados.musicas.length === 0 && !erro && (
-        <p className={cartao}>Nenhuma música encontrada.</p>
+      {dados && dados.musicas.length > 0 && (
+        <p className="text-sm text-gray-600">
+          {dados.musicas.length} música(s){busca ? " encontrada(s)" : ""} — toque para abrir.
+        </p>
       )}
       <ul className="space-y-2">
-        {(busca || arquivadas) && dados?.musicas.map((m) => (
+        {dados?.musicas.map((m) => (
           <li key={m.id}>
-            <a href={comBase(`/musicas/${m.id}`)}
+            <a href={comBase(`/musicas/${m.id}${dados.podeEditar ? "?editar=1" : ""}`)}
               className={`${cartao} flex items-center justify-between gap-3 transition hover:border-indigo-300 hover:shadow-md`}>
               <span>
                 <strong className="block">{m.titulo}</strong>
-                {m.artista && <span className="block text-base text-gray-600">{m.artista}</span>}
+                {m.artista && <span className="block text-sm text-gray-600">{m.artista}</span>}
                 {m.grupos && m.grupos.length > 0 && (
                   <span className="block text-sm font-medium text-violet-700">
                     {m.grupos.map((g) => g.grupo.nome).join(", ")}
@@ -161,7 +166,7 @@ export default function Musicas() {
                 )}
               </span>
               {m.tomOriginal && (
-                <span className="shrink-0 rounded-full bg-indigo-100 px-3 py-1 text-base font-bold text-indigo-800">{m.tomOriginal}</span>
+                <span className="shrink-0 rounded-full bg-indigo-100 px-3 py-1 text-sm font-bold text-indigo-800">{m.tomOriginal}</span>
               )}
             </a>
           </li>
