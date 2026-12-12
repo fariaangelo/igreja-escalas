@@ -185,6 +185,8 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   de mais de um grupo no mesmo culto. **Instrumentos são dos levitas músicos** e ficam nas
   vagas do culto todo. Quem tem as duas funções pode atuar como vocal e instrumentista no mesmo culto.
 - Cada escalado confirma/recusa a própria presença em **Escalas** ou **Minhas escalas**.
+  Quem está escalado e ainda não confirmou vê um **aviso na tela** (início e Minhas escalas)
+  informando que deve confirmar a presença, com atalho para a confirmação.
 
 ### Louvores
 

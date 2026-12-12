@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { limparCacheOffline } from "@/lib/offline";
 import { botao, botaoSecundario, cartao, selo, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
+import AvisoConfirmacao from "./AvisoConfirmacao";
 
 type Usuario = {
   nome: string; email: string; papelGlobal: string; deveTrocarSenha?: boolean;
@@ -146,6 +147,7 @@ export default function Home() {
               <a className="underline" href={comBase("/trocar-senha")}>Trocar minha senha</a>
             </p>
           )}
+          <AvisoConfirmacao />
           <nav className="grid gap-3 sm:grid-cols-2" aria-label="Menu principal">
             {itens.map((i) => (
               <a key={i.href} href={comBase(i.href)}

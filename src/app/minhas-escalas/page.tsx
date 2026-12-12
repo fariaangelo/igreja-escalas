@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { botaoSecundario, cartao, selo, comBase } from "@/lib/ui";
 import { rotuloModalidadeCulto, classeModalidadeCulto, type ModalidadeCulto } from "@/lib/modalidade";
+import AvisoConfirmacao, { type PendenciaConfirmacao } from "../AvisoConfirmacao";
 
 type MinhaEscala = {
   id: string; status: string; motivo?: string | null; grupoId?: string | null;
@@ -59,10 +60,20 @@ export default function MinhasEscalas() {
     await carregar();
   }
 
+  const pendencias: PendenciaConfirmacao[] = (eventos ?? []).flatMap((e) =>
+    e.escalas
+      .filter((x) => x.status === "PENDENTE")
+      .map((x) => ({
+        eventoId: e.id, titulo: e.titulo, dataHora: e.dataHora,
+        funcao: x.funcao.nome, grupo: x.grupo?.nome ?? null,
+      })),
+  );
+
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-bold text-[#1e3a8a]">Minhas escalas</h1>
       <p className="text-gray-600">Seus próximos cultos, com as suas funções e os louvores de cada um para ensaiar.</p>
+      {eventos && <AvisoConfirmacao pendencias={pendencias} />}
       {msg && (
         <p role="status" className={erro
           ? "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800"
