@@ -145,6 +145,7 @@ model Grupo {
   area    Area   @relation(fields: [areaId], references: [id])
   membros GrupoMembro[]
   musicas MusicaGrupo[]
+  eventoMusicas EventoMusica[]
   eventos EventoGrupo[]
   modelos CultoModeloGrupo[]
   regras  RegraEscala[]
@@ -343,10 +344,12 @@ model EventoMusica {
   id       String  @id @default(cuid())
   eventoId String  @map("evento_id")
   musicaId String  @map("musica_id")
+  grupoId  String? @map("grupo_id") // grupo de louvor dono deste louvor neste culto (máx. 3 por grupo)
   ordem    Int
   tomUsado String? @map("tom_usado")
   evento   Evento  @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   musica   Musica  @relation(fields: [musicaId], references: [id])
+  grupo    Grupo?  @relation(fields: [grupoId], references: [id])
   @@index([eventoId, ordem])
   @@map("evento_musicas")
 }

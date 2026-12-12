@@ -39,6 +39,10 @@ exemplo — não use em produção.
   de app) e Outlook/Hotmail (`smtp-mail.outlook.com:587`). Senhas criptografadas (AES-GCM,
   chave `EMAIL_ENC_KEY`), nunca devolvidas pela API; botão de envio de teste. Recebimento
   (IMAP/POP) não é usado pelo app. Sem SMTP configurado, os e-mails ficam só no log.
+- **Convite por link (WhatsApp)** — em Membros → “Convidar por e-mail”, o administrador gera um
+  link individual (7 dias) já com a mensagem explicativa pronta para enviar no WhatsApp
+  (botão ou copiar mensagem). Quem se cadastra entra como **membro**; funções, grupos e
+  papel (pastor/líder/admin) são ajustados depois pelo administrador na lista de membros.
 - **Logomarca** — o upload (PNG reduzido no navegador, guardado na coluna `igrejas.logo`)
   exige a migration `20261211130000_logo_igreja`; sem ela o topo exibia só o nome, sem erro
   visível na tela (o erro fica no log do servidor).

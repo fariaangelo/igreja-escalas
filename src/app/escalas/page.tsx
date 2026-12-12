@@ -2,18 +2,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { botao, botaoSecundario, cartao, selo, iconeBtn, comBase } from "@/lib/ui";
-import { IconeBaixo, IconeCima, IconeX } from "@/lib/icones";
+import { IconeBaixo, IconeCima, IconeLapiz, IconeX } from "@/lib/icones";
 
 type Escala = {
   id: string; usuarioId: string; funcaoId: string; status: string; motivo?: string | null;
   usuario: { nome: string };
 };
 type RepertorioItem = {
-  id: string; ordem: number; tomUsado?: string | null;
+  id: string; ordem: number; tomUsado?: string | null; grupoId?: string | null;
   musica: { id: string; titulo: string; artista: string | null; tomOriginal: string | null };
 };
 type Evento = {
   id: string; titulo: string; dataHora: string; remoto?: boolean;
+  local?: string | null; linkTransmissao?: string | null; observacoes?: string | null;
   vagas: { id?: string; funcaoId: string; quantidade: number; obrigatoria: boolean; funcao: { nome: string } }[];
   escalas: Escala[];
   grupos?: { grupoId: string }[];
@@ -21,11 +22,20 @@ type Evento = {
   podeRepertorio?: boolean;
 };
 type Usuario = { id: string; nome: string; funcoes: { funcaoId: string }[] };
-type MusicaDisp = { id: string; titulo: string; artista: string | null; tomOriginal: string | null };
+type MusicaDisp = {
+  id: string; titulo: string; artista: string | null; tomOriginal: string | null;
+  grupos?: { grupoId: string }[];
+};
 type Dados = {
-  eventos: Evento[]; usuarios: Usuario[]; musicas: MusicaDisp[];
+  eventos: Evento[]; usuarios: Usuario[]; musicas: MusicaDisp[]; grupos: { id: string; nome: string }[];
   euId: string; podeGerar: boolean; podeEscalar: boolean; gestor?: boolean;
 };
+
+const diaLocal = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d);
+const horaLocal = (d: Date) => new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo",
+}).format(d);
+const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const quando = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const STATUS: Record<string, { texto: string; classe: string }> = {
@@ -41,6 +51,9 @@ export default function Escalas() {
   const [ok, setOk] = useState(true);
   const [selecionado, setSelecionado] = useState<Record<string, string>>({});
   const [musicaSelecionada, setMusicaSelecionada] = useState<Record<string, string>>({});
+  const [diaSelecionado, setDiaSelecionado] = useState("");
+  const [editandoEvento, setEditandoEvento] = useState<string | null>(null);
+  const [formEvento, setFormEvento] = useState({ data: "", hora: "", titulo: "", local: "", linkTransmissao: "", observacoes: "" });
 
   const carregar = useCallback(async () => {
     if (!mes) return;
@@ -90,11 +103,18 @@ export default function Escalas() {
       await enviarAcao({ acao: "remover", escalaId: escala.id }, "Pessoa removida da escala.");
   }
 
-  async function adicionarMusica(e: Evento) {
-    const musicaId = musicaSelecionada[e.id];
+  async function adicionarMusica(e: Evento, grupoId: string) {
+    const chaveSel = `${e.id}:${grupoId}`;
+    const musicaId = musicaSelecionada[chaveSel];
     if (!musicaId) { setOk(false); setMsg("Escolha um louvor para adicionar."); return; }
-    if (await enviarAcao({ acao: "repertorio_adicionar", eventoId: e.id, musicaId }, "Louvor adicionado ao culto."))
-      setMusicaSelecionada((p) => ({ ...p, [e.id]: "" }));
+    if (await enviarAcao({ acao: "repertorio_adicionar", eventoId: e.id, musicaId, grupoId }, "Louvor adicionado ao culto."))
+      setMusicaSelecionada((p) => ({ ...p, [chaveSel]: "" }));
+  }
+
+  async function definirGrupos(e: Evento, grupoId: string, marcado: boolean) {
+    const atuais = (e.grupos ?? []).map((g) => g.grupoId);
+    const grupoIds = marcado ? [...atuais, grupoId] : atuais.filter((id) => id !== grupoId);
+    await enviarAcao({ acao: "definir_grupos", eventoId: e.id, grupoIds }, "Grupos do culto atualizados.");
   }
 
   async function removerMusica(item: RepertorioItem) {
@@ -105,6 +125,38 @@ export default function Escalas() {
   async function moverMusica(item: RepertorioItem, direcao: -1 | 1) {
     await enviarAcao({ acao: "repertorio_mover", eventoMusicaId: item.id, direcao }, "Ordem dos louvores atualizada.");
   }
+
+  function mudarMes(delta: number) {
+    const [a, m] = mes.split("-").map(Number);
+    const d = new Date(Date.UTC(a, m - 1 + delta, 1));
+    setMes(d.toISOString().slice(0, 7));
+    setDiaSelecionado("");
+  }
+
+  function abrirDia(chaveDia: string) {
+    setDiaSelecionado(chaveDia);
+    setTimeout(() => document.getElementById("detalhe-dia")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+
+  function abrirEdicao(e: Evento) {
+    setEditandoEvento(e.id);
+    const d = new Date(e.dataHora);
+    setFormEvento({
+      data: diaLocal(d), hora: horaLocal(d), titulo: e.titulo,
+      local: e.local ?? "", linkTransmissao: e.linkTransmissao ?? "", observacoes: e.observacoes ?? "",
+    });
+    setMsg("");
+  }
+
+  async function salvarEdicao(e: Evento) {
+    if (await enviarAcao({
+      acao: "editar_evento", eventoId: e.id, titulo: formEvento.titulo, data: formEvento.data, hora: formEvento.hora,
+      local: formEvento.local.trim() || null, linkTransmissao: formEvento.linkTransmissao.trim() || null,
+      observacoes: formEvento.observacoes.trim() || null,
+    }, "Culto atualizado.")) setEditandoEvento(null);
+  }
+
+  const campoEvento = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm";
 
   async function responder(escala: Escala, status: "CONFIRMADO" | "RECUSADO" | "PENDENTE") {
     let motivo: string | undefined;
@@ -119,6 +171,64 @@ export default function Escalas() {
     );
   }
 
+  function linhaRepertorio(e: Evento, item: RepertorioItem, idx: number, total: number) {
+    return (
+      <li key={item.id} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2">
+        <span className="w-6 shrink-0 font-bold text-gray-500">{idx + 1}.</span>
+        <span className="min-w-0 flex-1">
+          <a href={comBase(`/musicas/${item.musica.id}`)} className="font-semibold text-indigo-800 hover:underline">
+            {item.musica.titulo}
+          </a>
+          {item.musica.artista && <span className="text-gray-600"> · {item.musica.artista}</span>}
+          {(item.tomUsado || item.musica.tomOriginal) && (
+            <span className="text-gray-500"> · Tom {item.tomUsado || item.musica.tomOriginal}</span>
+          )}
+        </span>
+        {e.podeRepertorio && (
+          <span className="flex shrink-0 gap-1">
+            <button className={`${iconeBtn} p-1.5`} title="Subir na ordem" aria-label={`Subir ${item.musica.titulo}`}
+              disabled={idx === 0} onClick={() => void moverMusica(item, -1)}>
+              <IconeCima />
+            </button>
+            <button className={`${iconeBtn} p-1.5`} title="Descer na ordem" aria-label={`Descer ${item.musica.titulo}`}
+              disabled={idx === total - 1} onClick={() => void moverMusica(item, 1)}>
+              <IconeBaixo />
+            </button>
+            <button className={`${iconeBtn} p-1.5 text-red-600 hover:bg-red-50`} title="Remover do culto" aria-label={`Remover ${item.musica.titulo} do culto`}
+              onClick={() => void removerMusica(item)}>
+              <IconeX />
+            </button>
+          </span>
+        )}
+      </li>
+    );
+  }
+
+  const [anoSel, mesSel] = mes.split("-").map(Number);
+  const diasNoMes = anoSel && mesSel ? new Date(Date.UTC(anoSel, mesSel, 0)).getUTCDate() : 0;
+  const primeiroDiaSemana = anoSel && mesSel ? new Date(Date.UTC(anoSel, mesSel - 1, 1)).getUTCDay() : 0;
+  const celulas: (number | null)[] = [
+    ...Array.from({ length: primeiroDiaSemana }, () => null),
+    ...Array.from({ length: diasNoMes }, (_, i) => i + 1),
+  ];
+  const hojeChave = diaLocal(new Date());
+  const eventosPorDia = new Map<string, Evento[]>();
+  for (const e of dados?.eventos ?? []) {
+    const k = diaLocal(new Date(e.dataHora));
+    eventosPorDia.set(k, [...(eventosPorDia.get(k) ?? []), e]);
+  }
+  const eventosVisiveis = diaSelecionado
+    ? (dados?.eventos ?? []).filter((e) => diaLocal(new Date(e.dataHora)) === diaSelecionado)
+    : (dados?.eventos ?? []);
+  // Variaveis seguras p/ uso dentro dos callbacks (dados pode ser undefined antes do fetch)
+  const usuariosEscala = dados?.usuarios ?? [];
+  const musicasDisp = dados?.musicas ?? [];
+  const gruposTodos = dados?.grupos ?? [];
+  const podeEscalarEsc = dados?.podeEscalar ?? false;
+  const nomeMes = anoSel
+    ? new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(anoSel, mesSel - 1, 1)))
+    : "";
+
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <h1 className="text-2xl font-bold text-[#1e3a8a]">Escalas</h1>
@@ -127,11 +237,49 @@ export default function Escalas() {
         <div className="min-w-44 flex-1">
           <label className="block text-sm font-semibold text-gray-700" htmlFor="mes">Mês</label>
           <input id="mes" type="month" className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 shadow-sm"
-            value={mes} onChange={(e) => setMes(e.target.value)} />
+            value={mes} onChange={(e) => { setMes(e.target.value); setDiaSelecionado(""); }} />
         </div>
         {dados?.podeGerar && (
           <button onClick={() => void gerar()} className={botao}>Gerar escala do mês</button>
         )}
+      </section>
+
+      <section className={`${cartao} space-y-2`} aria-label="Calendário de cultos">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold capitalize text-[#1e3a8a]">{nomeMes}</h2>
+          <div className="flex gap-1.5">
+            <button className={botaoSecundario} onClick={() => mudarMes(-1)} aria-label="Mês anterior">←</button>
+            <button className={botaoSecundario} onClick={() => mudarMes(1)} aria-label="Próximo mês">→</button>
+          </div>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-gray-500">
+          {DIAS_SEMANA.map((d) => <span key={d} className="py-1">{d}</span>)}
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {celulas.map((dia, idx) => {
+            if (dia === null) return <div key={`vazio-${idx}`} />;
+            const chaveDia = `${mes}-${String(dia).padStart(2, "0")}`;
+            const doDia = eventosPorDia.get(chaveDia) ?? [];
+            const selecionado = diaSelecionado === chaveDia;
+            return (
+              <button key={chaveDia} type="button" onClick={() => abrirDia(chaveDia)}
+                aria-label={doDia.length ? `${dia}: ${doDia.map((x) => x.titulo).join(", ")}` : `${dia}: sem culto`}
+                aria-pressed={selecionado}
+                className={`min-h-16 rounded-lg border p-1.5 text-left align-top transition ${
+                  selecionado ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500" : "border-gray-200 hover:border-indigo-400 hover:bg-gray-50"
+                }`}>
+                <span className={`text-sm ${chaveDia === hojeChave ? "font-extrabold text-indigo-700" : "font-semibold"}`}>{dia}</span>
+                {doDia.slice(0, 2).map((ev) => (
+                  <span key={ev.id} className="block truncate text-[10px] leading-tight text-gray-600">
+                    {horaLocal(new Date(ev.dataHora))} {ev.titulo}
+                  </span>
+                ))}
+                {doDia.length > 2 && <span className="block text-[10px] font-semibold text-gray-500">+{doDia.length - 2}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-gray-500">Clique num dia para abrir os cultos dele abaixo.</p>
       </section>
       {msg && (
         <p role="status" className={ok
@@ -140,17 +288,86 @@ export default function Escalas() {
       )}
 
       {dados?.eventos.length === 0 && <p className={cartao}>Nenhum culto neste mês. {dados.podeGerar ? "Use “Gerar escala do mês” para criar os cultos a partir dos modelos." : ""}</p>}
-      {dados?.eventos.map((e) => (
-        <section key={e.id} className={cartao}>
-          <h2 className="text-lg font-bold">{e.titulo}
-            {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
+      {diaSelecionado && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold capitalize text-[#1e3a8a]">
+            {new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(`${diaSelecionado}T12:00:00-03:00`))}
           </h2>
-          <p className="text-sm text-gray-600">{quando.format(new Date(e.dataHora))}</p>
+          <button className={botaoSecundario} onClick={() => setDiaSelecionado("")}>Ver mês inteiro</button>
+        </div>
+      )}
+      {diaSelecionado && eventosVisiveis.length === 0 && dados && (
+        <p className={cartao}>Nenhum culto neste dia.</p>
+      )}
+      <div id="detalhe-dia" className="space-y-5 scroll-mt-36">
+      {eventosVisiveis.map((e) => (
+        <section key={e.id} className={cartao}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold">{e.titulo}
+                {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
+              </h2>
+              <p className="text-sm text-gray-600">{quando.format(new Date(e.dataHora))}</p>
+              {e.local && <p className="text-sm text-gray-600">Local: {e.local}</p>}
+              {e.linkTransmissao && (
+                <p className="text-sm">
+                  <a className="text-indigo-700 underline" href={e.linkTransmissao} target="_blank" rel="noreferrer">Link da transmissão</a>
+                </p>
+              )}
+              {e.observacoes && <p className="text-sm whitespace-pre-wrap text-gray-600">{e.observacoes}</p>}
+            </div>
+            {e.podeRepertorio && editandoEvento !== e.id && (
+              <button className={iconeBtn} title="Editar data e horário" aria-label={`Editar ${e.titulo}`}
+                onClick={() => abrirEdicao(e)}>
+                <IconeLapiz />
+              </button>
+            )}
+          </div>
+          {editandoEvento === e.id && (
+            <div className="mt-3 grid gap-2 rounded-xl bg-gray-50 p-3">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-titulo-${e.id}`}>Título</label>
+                <input id={`ev-titulo-${e.id}`} className={campoEvento} value={formEvento.titulo}
+                  onChange={(ev) => setFormEvento({ ...formEvento, titulo: ev.target.value })} />
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-data-${e.id}`}>Data</label>
+                  <input id={`ev-data-${e.id}`} type="date" className={campoEvento} value={formEvento.data}
+                    onChange={(ev) => setFormEvento({ ...formEvento, data: ev.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-hora-${e.id}`}>Horário</label>
+                  <input id={`ev-hora-${e.id}`} type="time" className={campoEvento} value={formEvento.hora}
+                    onChange={(ev) => setFormEvento({ ...formEvento, hora: ev.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-local-${e.id}`}>Local</label>
+                <input id={`ev-local-${e.id}`} className={campoEvento} placeholder="Ex.: Templo principal" value={formEvento.local}
+                  onChange={(ev) => setFormEvento({ ...formEvento, local: ev.target.value })} />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-link-${e.id}`}>Link da transmissão</label>
+                <input id={`ev-link-${e.id}`} className={campoEvento} placeholder="https://…" value={formEvento.linkTransmissao}
+                  onChange={(ev) => setFormEvento({ ...formEvento, linkTransmissao: ev.target.value })} />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-obs-${e.id}`}>Observações</label>
+                <textarea id={`ev-obs-${e.id}`} rows={2} className={campoEvento} placeholder="Ex.: Santa Ceia, culto de jovens…"
+                  value={formEvento.observacoes} onChange={(ev) => setFormEvento({ ...formEvento, observacoes: ev.target.value })} />
+              </div>
+              <div className="flex gap-2">
+                <button className={botao} onClick={() => void salvarEdicao(e)}>Salvar alterações</button>
+                <button className={botaoSecundario} onClick={() => setEditandoEvento(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
           <div className="mt-3 space-y-2.5">
             {e.vagas.map((v) => {
               const daFuncao = e.escalas.filter((x) => x.funcaoId === v.funcaoId);
               const completa = daFuncao.length >= (v.quantidade ?? 1);
-              const candidatos = (dados.usuarios ?? []).filter((u) =>
+              const candidatos = (usuariosEscala ?? []).filter((u) =>
                 u.funcoes.some((f) => f.funcaoId === v.funcaoId) && !daFuncao.some((x) => x.usuarioId === u.id));
               const chave = `${e.id}:${v.funcaoId}`;
               return (
@@ -160,7 +377,7 @@ export default function Escalas() {
                       {v.funcao.nome}
                       {v.obrigatoria && <span className="ml-1 text-xs font-semibold text-red-600">obrigatória</span>}
                       <span className="ml-2 text-sm font-normal text-gray-500">{daFuncao.length}/{v.quantidade ?? 1}</span>
-                      {dados.podeEscalar && (
+                      {podeEscalarEsc && (
                         <span className="ml-2 inline-flex items-center gap-1 align-middle">
                           <button className="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-sm font-bold disabled:opacity-40"
                             disabled={daFuncao.length >= (v.quantidade ?? 1)}
@@ -181,7 +398,7 @@ export default function Escalas() {
                     <ul className="mt-1.5 space-y-1.5">
                       {daFuncao.map((x) => {
                         const st = STATUS[x.status] ?? STATUS.PENDENTE;
-                        const minha = dados.euId === x.usuarioId;
+                        const minha = dados?.euId === x.usuarioId;
                         return (
                           <li key={x.id} className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold">{x.usuario.nome}</span>
@@ -199,7 +416,7 @@ export default function Escalas() {
                               <button className="text-sm font-semibold text-gray-600 underline"
                                 onClick={() => void responder(x, "PENDENTE")}>Refazer resposta</button>
                             )}
-                            {dados.podeEscalar && (
+                            {podeEscalarEsc && (
                               <button className={`${iconeBtn} text-red-600 hover:bg-red-50`} title="Remover da escala" aria-label={`Remover ${x.usuario.nome} de ${v.funcao.nome}`}
                                 onClick={() => void remover(x, v.funcao.nome)}>
                                 <IconeX />
@@ -210,7 +427,7 @@ export default function Escalas() {
                       })}
                     </ul>
                   )}
-                  {dados.podeEscalar && !completa && (
+                  {podeEscalarEsc && !completa && (
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <select aria-label={`Pessoa para ${v.funcao.nome}`}
                         className="min-w-48 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm"
@@ -222,8 +439,8 @@ export default function Escalas() {
                       <button className={botaoSecundario} onClick={() => void atribuir(e, v.funcaoId)}>Atribuir</button>
                     </div>
                   )}
-                  {dados.podeEscalar && completa && <p className="mt-1.5 text-sm text-gray-500">Vaga completa.</p>}
-                  {dados.podeEscalar && !completa && candidatos.length === 0 && (
+                  {podeEscalarEsc && completa && <p className="mt-1.5 text-sm text-gray-500">Vaga completa.</p>}
+                  {podeEscalarEsc && !completa && candidatos.length === 0 && (
                     <p className="mt-1.5 text-sm text-amber-700">Nenhuma pessoa com esta função disponível — atribua a função em Configurações → Pessoas × funções.</p>
                   )}
                 </div>
@@ -232,72 +449,96 @@ export default function Escalas() {
           </div>
 
           <div className="mt-4 border-t border-gray-100 pt-3">
-            <h3 className="font-bold text-[#1e3a8a]">Louvores do culto ({e.musicas?.length ?? 0})</h3>
-            {(e.musicas?.length ?? 0) > 0 ? (
-              <ol className="mt-2 space-y-1.5">
-                {e.musicas!.map((item, idx) => (
-                  <li key={item.id} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2">
-                    <span className="w-6 shrink-0 font-bold text-gray-500">{idx + 1}.</span>
-                    <span className="min-w-0 flex-1">
-                      <a href={comBase(`/musicas/${item.musica.id}`)} className="font-semibold text-indigo-800 hover:underline">
-                        {item.musica.titulo}
-                      </a>
-                      {item.musica.artista && <span className="text-gray-600"> · {item.musica.artista}</span>}
-                      {(item.tomUsado || item.musica.tomOriginal) && (
-                        <span className="text-gray-500"> · Tom {item.tomUsado || item.musica.tomOriginal}</span>
-                      )}
-                    </span>
-                    {e.podeRepertorio && (
-                      <span className="flex shrink-0 gap-1">
-                        <button className={`${iconeBtn} p-1.5`} title="Subir na ordem" aria-label={`Subir ${item.musica.titulo}`}
-                          disabled={idx === 0} onClick={() => void moverMusica(item, -1)}>
-                          <IconeCima />
-                        </button>
-                        <button className={`${iconeBtn} p-1.5`} title="Descer na ordem" aria-label={`Descer ${item.musica.titulo}`}
-                          disabled={idx === (e.musicas!.length - 1)} onClick={() => void moverMusica(item, 1)}>
-                          <IconeBaixo />
-                        </button>
-                        <button className={`${iconeBtn} p-1.5 text-red-600 hover:bg-red-50`} title="Remover do culto" aria-label={`Remover ${item.musica.titulo} do culto`}
-                          onClick={() => void removerMusica(item)}>
-                          <IconeX />
-                        </button>
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="mt-1 text-sm text-gray-500">Nenhum louvor atribuído ainda.</p>
-            )}
-            {e.podeRepertorio && (
-              <>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  <select aria-label="Louvor para adicionar ao culto"
-                    className="min-w-52 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm"
-                    value={musicaSelecionada[e.id] ?? ""}
-                    onChange={(ev) => setMusicaSelecionada((p) => ({ ...p, [e.id]: ev.target.value }))}>
-                    <option value="">Escolher louvor…</option>
-                    {(dados.musicas ?? []).filter((m) => !(e.musicas ?? []).some((x) => x.musica.id === m.id))
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.titulo}{m.artista ? ` — ${m.artista}` : ""}
-                        </option>
-                      ))}
-                  </select>
-                  <button className={botaoSecundario} onClick={() => void adicionarMusica(e)}>Adicionar louvor</button>
+            <h3 className="font-bold text-[#1e3a8a]">Louvores do culto por grupo</h3>
+
+            {e.podeRepertorio ? (
+              <fieldset className="mt-2">
+                <legend className="text-sm font-semibold text-gray-700">Grupos de louvor neste culto (domingo: 2–3)</legend>
+                <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1.5">
+                  {(gruposTodos ?? []).map((g) => {
+                    const marcado = (e.grupos ?? []).some((x) => x.grupoId === g.id);
+                    return (
+                      <label key={g.id} className="flex items-center gap-2">
+                        <input type="checkbox" className="h-4 w-4" checked={marcado}
+                          onChange={(ev) => void definirGrupos(e, g.id, ev.target.checked)} />
+                        {g.nome}
+                      </label>
+                    );
+                  })}
+                  {(gruposTodos ?? []).length === 0 && (
+                    <span className="text-sm text-gray-500">Nenhum grupo cadastrado — cadastre em Configurações → Grupos de louvor.</span>
+                  )}
                 </div>
-                {(dados.musicas ?? []).filter((m) => !(e.musicas ?? []).some((x) => x.musica.id === m.id)).length === 0 && (
-                  <p className="mt-1.5 text-sm text-gray-500">
-                    {(dados.musicas ?? []).length === 0
-                      ? "Nenhuma música visível para você ainda — cadastre/importe músicas primeiro."
-                      : "Todas as músicas disponíveis já estão neste repertório."}
-                  </p>
-                )}
-              </>
+              </fieldset>
+            ) : (e.grupos?.length ?? 0) > 0 ? (
+              <p className="mt-1 text-sm text-gray-600">
+                <strong>Grupos:</strong> {(e.grupos ?? []).map((x) => gruposTodos.find((g) => g.id === x.grupoId)?.nome ?? "?").join(", ")}
+              </p>
+            ) : null}
+
+            {(e.grupos ?? []).length === 0 && (
+              <p className="mt-2 text-sm text-gray-500">
+                Nenhum grupo de louvor selecionado neste culto ainda.
+                {e.podeRepertorio ? " Marque acima para liberar a seleção de louvores por grupo." : ""}
+              </p>
+            )}
+
+            {(e.grupos ?? []).map((evG) => {
+              const nomeGrupo = gruposTodos.find((g) => g.id === evG.grupoId)?.nome ?? "Grupo";
+              const itens = (e.musicas ?? []).filter((i) => i.grupoId === evG.grupoId);
+              const chaveSel = `${e.id}:${evG.grupoId}`;
+              const disponiveis = (musicasDisp ?? []).filter((m) =>
+                (!m.grupos?.length || m.grupos.some((mg) => mg.grupoId === evG.grupoId))
+                && !itens.some((i) => i.musica.id === m.id));
+              return (
+                <div key={evG.grupoId} className="mt-3 rounded-xl border border-gray-200 p-3">
+                  <h4 className="font-bold">
+                    {nomeGrupo} <span className="text-sm font-normal text-gray-500">({itens.length}/3 louvores)</span>
+                  </h4>
+                  {itens.length > 0 ? (
+                    <ol className="mt-2 space-y-1.5">
+                      {itens.map((item, idx) => linhaRepertorio(e, item, idx, itens.length))}
+                    </ol>
+                  ) : (
+                    <p className="mt-1 text-sm text-gray-500">Nenhum louvor deste grupo ainda.</p>
+                  )}
+                  {e.podeRepertorio && itens.length < 3 && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <select aria-label={`Louvor para ${nomeGrupo}`}
+                        className="min-w-52 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm"
+                        value={musicaSelecionada[chaveSel] ?? ""}
+                        onChange={(ev) => setMusicaSelecionada((pp) => ({ ...pp, [chaveSel]: ev.target.value }))}>
+                        <option value="">Escolher louvor…</option>
+                        {disponiveis.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.titulo}{m.artista ? ` — ${m.artista}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <button className={botaoSecundario} onClick={() => void adicionarMusica(e, evG.grupoId)}>Adicionar louvor</button>
+                    </div>
+                  )}
+                  {e.podeRepertorio && itens.length >= 3 && (
+                    <p className="mt-2 text-sm text-gray-500">Limite de 3 louvores por grupo atingido.</p>
+                  )}
+                </div>
+              );
+            })}
+
+            {(e.musicas ?? []).some((i) => !i.grupoId) && (
+              <div className="mt-3 rounded-xl bg-gray-50 p-3">
+                <h4 className="font-bold text-gray-700">
+                  Sem grupo definido <span className="text-sm font-normal text-gray-500">(antes da separação por grupo)</span>
+                </h4>
+                <ol className="mt-2 space-y-1.5">
+                  {(e.musicas ?? []).filter((i) => !i.grupoId).map((item, idx, arr) => linhaRepertorio(e, item, idx, arr.length))}
+                </ol>
+              </div>
             )}
           </div>
         </section>
       ))}
+      </div>
       <p><button className={botaoSecundario} onClick={() => void carregar()}>Recarregar</button></p>
     </main>
   );

@@ -9,7 +9,11 @@ import { normalizarApelido } from "@/server/services/usuario.service";
 import { rejeitarSeVazada } from "@/server/auth/password";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
 
-export async function criarConvite(ctx: Contexto, emailBruto: string, papelGlobal: Exclude<PapelGlobal, "MEMBRO"> | "MEMBRO") {
+// Convite por link (WhatsApp/e-mail): quem se cadastra entra sempre como MEMBRO.
+// Promover a pastor/admin/líder e atribuir funções/grupos é depois, pelo administrador em Membros.
+export async function criarConvite(ctx: Contexto, emailBruto: string, _papelSolicitado?: PapelGlobal) {
+  const papelGlobal: PapelGlobal = "MEMBRO";
+  void _papelSolicitado;
   exigir(podeAdministrar(ctx));
   const email = emailBruto.trim().toLowerCase();
   if (await prisma.usuario.findUnique({ where: { email } })) {

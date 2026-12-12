@@ -40,7 +40,6 @@ export default function Membros() {
   const [modo, setModo] = useState<"direto" | "convite">("direto");
   const [novo, setNovo] = useState<FormNovo>({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
   const [conviteEmail, setConviteEmail] = useState("");
-  const [convitePapel, setConvitePapel] = useState("MEMBRO");
   const [linkConvite, setLinkConvite] = useState("");
   const [editando, setEditando] = useState<FormEdicao>();
   const [tempGerada, setTempGerada] = useState<{ id: string; nome: string; senha: string } | null>(null);
@@ -85,10 +84,10 @@ export default function Membros() {
     setEnviando(true);
     setLinkConvite("");
     try {
-      const r = await postJson("/api/convites", { email: conviteEmail.trim(), papelGlobal: convitePapel });
+      const r = await postJson("/api/convites", { email: conviteEmail.trim() });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível enviar o convite.");
-      salvarMsg("Convite criado. Copie o link abaixo e envie à pessoa (WhatsApp, e-mail etc.) — ela define a própria senha ao abrir.");
+      salvarMsg("Convite criado como MEMBRO. Envie pelo WhatsApp com o botão abaixo — a pessoa cria a conta e você ajusta as funções depois.");
       setLinkConvite(j.link ?? "");
       await carregar();
     } finally { setEnviando(false); }
@@ -129,6 +128,15 @@ export default function Membros() {
     salvarMsg("Senha temporária gerada abaixo — copie e entregue à pessoa.");
     await carregar();
   }
+
+  const mensagemConvite = linkConvite ? `Olá! Você foi convidado(a) para o aplicativo Louvor & Escalas da nossa igreja.
+
+Nele você poderá ver suas escalas nos cultos, confirmar presença e ensaiar os louvores de cada culto pelo celular.
+
+Para criar sua conta (leva 1 minutinho), abra este link — é individual e vale por 7 dias:
+${linkConvite}
+
+Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a administração ajusta suas funções e grupos. Deus abençoe!` : "";
 
   const botaoModo = (valor: "direto" | "convite", texto: string) => (
     <button className={`rounded-md px-4 py-1.5 font-semibold ${modo === valor ? "bg-indigo-700 text-white" : "text-gray-700"}`}
@@ -209,21 +217,14 @@ export default function Membros() {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className={rotulo} htmlFor="c-email">E-mail da pessoa</label>
-                    <input id="c-email" className={campo} type="email" placeholder="pessoa@exemplo.com"
-                      value={conviteEmail} onChange={(e) => setConviteEmail(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className={rotulo} htmlFor="c-papel">Tipo de acesso</label>
-                    <select id="c-papel" className={campo} value={convitePapel} onChange={(e) => setConvitePapel(e.target.value)}>
-                      <option value="MEMBRO">Membro</option>
-                      <option value="ADMIN">Administrador</option>
-                      <option value="PASTOR">Pastor</option>
-                      <option value="LIDER_LOUVOR">Líder de louvor</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className={rotulo} htmlFor="c-email">E-mail da pessoa</label>
+                  <input id="c-email" className={campo} type="email" placeholder="pessoa@exemplo.com"
+                    value={conviteEmail} onChange={(e) => setConviteEmail(e.target.value)} />
+                  <p className="mt-1 text-sm text-gray-500">
+                    A pessoa se cadastra pelo link e entra como <strong>membro</strong>; depois você ajusta
+                    funções, grupos e tipo de acesso dela aqui na lista abaixo.
+                  </p>
                 </div>
                 <button className={botao} disabled={enviando} onClick={() => void enviarConvite()}>
                   {enviando ? "Gerando convite…" : "Gerar convite"}
@@ -234,7 +235,17 @@ export default function Membros() {
                     <div className="flex gap-2">
                       <input id="c-link" className={campo} readOnly value={linkConvite} onFocus={(e) => e.target.select()} />
                       <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkConvite); salvarMsg("Link copiado."); }}>
-                        Copiar
+                        Copiar link
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a className="inline-block rounded-lg bg-[#25D366] px-4 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-95"
+                        href={`https://wa.me/?text=${encodeURIComponent(mensagemConvite)}`}
+                        target="_blank" rel="noreferrer">
+                        Enviar no WhatsApp
+                      </a>
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(mensagemConvite); salvarMsg("Mensagem copiada — cole no WhatsApp."); }}>
+                        Copiar mensagem
                       </button>
                     </div>
                   </div>

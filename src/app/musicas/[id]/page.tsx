@@ -1,7 +1,8 @@
 "use client";
 import { use, useEffect, useState } from "react";
-import { fetchApi } from "@/lib/api-client";
+import { fetchApi, postJson } from "@/lib/api-client";
 import { campo, rotulo, botao, botaoSecundario, selo, comBase } from "@/lib/ui";
+import type { ResultadoCifra } from "@/lib/buscar-cifra";
 
 const CAMPOS = [
   ["titulo", "Título"], ["artista", "Artista"], ["tomOriginal", "Tom"], ["bpm", "BPM"],
@@ -30,6 +31,11 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   const [todosGrupos, setTodosGrupos] = useState<GrupoRef[]>([]);
   const [gruposMusica, setGruposMusica] = useState<GrupoRef[]>([]);
   const [gruposSelecionados, setGruposSelecionados] = useState<string[]>([]);
+  const [buscaModo, setBuscaModo] = useState<"letra" | "url" | "colar">("letra");
+  const [buscaUrl, setBuscaUrl] = useState("");
+  const [textoColado, setTextoColado] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const [candidato, setCandidato] = useState<ResultadoCifra | null>(null);
 
   useEffect(() => {
     try {
@@ -106,6 +112,43 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
       setEditar(false);
       setMsg("Música salva.");
     }
+  }
+
+  async function executarBusca() {
+    setBuscando(true);
+    setCandidato(null);
+    try {
+      const corpo = buscaModo === "letra"
+        ? { modo: "letra" as const, titulo: f.titulo ?? "", artista: f.artista ?? "" }
+        : buscaModo === "url"
+          ? { modo: "url" as const, url: buscaUrl }
+          : { modo: "colar" as const, texto: textoColado };
+      const r = await postJson("/api/musicas/buscar-cifra", corpo);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setMsg(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível buscar.");
+        return;
+      }
+      setCandidato(j.resultado as ResultadoCifra);
+      setMsg("");
+    } finally { setBuscando(false); }
+  }
+
+  function aplicarCandidato() {
+    if (!candidato) return;
+    setF((prev) => ({
+      ...prev,
+      titulo: prev.titulo?.trim() ? prev.titulo : candidato.titulo,
+      artista: prev.artista?.trim() ? prev.artista : (candidato.artista ?? prev.artista ?? ""),
+      tomOriginal: prev.tomOriginal?.trim() ? prev.tomOriginal : (candidato.tomOriginal ?? prev.tomOriginal ?? ""),
+      letra: candidato.letra?.trim() ? candidato.letra : prev.letra,
+      cifra: candidato.cifra?.trim() ? candidato.cifra : prev.cifra,
+      observacoes: candidato.fonteUrl && !(prev.observacoes ?? "").includes(candidato.fonteUrl)
+        ? [prev.observacoes, `Fonte: ${candidato.fonte ?? "internet"} ${candidato.fonteUrl}`].filter(Boolean).join("\n")
+        : prev.observacoes,
+    }));
+    setCandidato(null);
+    setMsg("Dados importados para os campos — revise e clique em Salvar música.");
   }
 
   const salvou = msg.startsWith("Música salva");
@@ -219,6 +262,74 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
             {campoTexto("tomOriginal", "Tom original")}
             {campoTexto("bpm", "BPM (andamento)")}
           </div>
+          <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
+            <summary className="cursor-pointer font-semibold text-indigo-900">Buscar letra/cifra na internet (CifraClub e outros)</summary>
+            <div className="mt-3 space-y-3">
+              <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Como buscar a letra/cifra">
+                {([
+                  ["letra", "Pela letra (título/artista)"],
+                  ["url", "Pelo link do CifraClub"],
+                  ["colar", "Colar cifra copiada"],
+                ] as const).map(([valor, textoBtn]) => (
+                  <button key={valor} type="button" role="tab" aria-selected={buscaModo === valor}
+                    onClick={() => setBuscaModo(valor)}
+                    className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${buscaModo === valor ? "bg-indigo-700 text-white" : "bg-white text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"}`}>
+                    {textoBtn}
+                  </button>
+                ))}
+              </div>
+
+              {buscaModo === "letra" && (
+                <p className="text-sm text-gray-600">
+                  Usa o <strong>Título</strong> e o <strong>Artista</strong> preenchidos acima para encontrar a letra
+                  num serviço público de letras (não traz cifra nem tom — a cifra você cola no modo abaixo).
+                </p>
+              )}
+              {buscaModo === "url" && (
+                <div>
+                  <label className={rotulo} htmlFor="busca-url">Link da página da música (CifraClub/Letras)</label>
+                  <input id="busca-url" className={campo} placeholder="https://www.cifraclub.com.br/artista/musica/"
+                    value={buscaUrl} onChange={(e) => setBuscaUrl(e.target.value)} />
+                  <p className="mt-1 text-sm text-gray-500">Se o site bloquear o acesso automático, cole a cifra pelo modo “Colar cifra copiada”.</p>
+                </div>
+              )}
+              {buscaModo === "colar" && (
+                <div>
+                  <label className={rotulo} htmlFor="busca-colar">Texto da cifra copiado do CifraClub/app</label>
+                  <textarea id="busca-colar" rows={6} className={campo} placeholder={"Cole aqui a cifra copiada (acordes + letra)…\nD  G\nLinha da letra..."}
+                    value={textoColado} onChange={(e) => setTextoColado(e.target.value)} />
+                </div>
+              )}
+
+              <button className={botaoSecundario} disabled={buscando} onClick={() => void executarBusca()}>
+                {buscando ? "Buscando…" : buscaModo === "letra" ? "Buscar letra" : buscaModo === "url" ? "Importar do link" : "Separar letra e cifra"}
+              </button>
+
+              {candidato && (
+                <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
+                  <p className="text-sm font-semibold text-gray-700">
+                    Encontrado{candidato.fonte ? ` · ${candidato.fonte}` : ""}
+                    {candidato.titulo ? ` — ${candidato.titulo}` : ""}
+                    {candidato.tomOriginal ? ` · Tom ${candidato.tomOriginal}` : ""}
+                  </p>
+                  {candidato.letra && (
+                    <p className="whitespace-pre-wrap text-sm text-gray-700">
+                      <strong>Letra:</strong> {candidato.letra.split("\n").slice(0, 3).join(" / ")}{candidato.letra.includes("\n") ? "…" : ""}
+                    </p>
+                  )}
+                  {candidato.cifra && (
+                    <p className="whitespace-pre-wrap font-mono text-sm text-gray-700">
+                      <strong>Cifra:</strong> {candidato.cifra.split("\n").slice(0, 3).join(" / ")}{candidato.cifra.includes("\n") ? "…" : ""}
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <button className={botao} onClick={aplicarCandidato}>Aplicar na música</button>
+                    <button className={botaoSecundario} onClick={() => setCandidato(null)}>Descartar</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </details>
           {campoTexto("letra", "Letra", true, 16)}
           {campoTexto("cifra", "Cifra", true, 10, true)}
           <div className="grid gap-3 sm:grid-cols-2">

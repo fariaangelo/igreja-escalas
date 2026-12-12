@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
-import { botaoSecundario, cartao, selo } from "@/lib/ui";
+import { botaoSecundario, cartao, selo, comBase } from "@/lib/ui";
 
 type MinhaEscala = {
   id: string; status: string; motivo?: string | null;
   funcao: { nome: string };
 };
 type Repertorio = {
-  id: string; ordem: number; tomUsado?: string | null;
+  id: string; ordem: number; tomUsado?: string | null; grupoId?: string | null;
   musica: { id: string; titulo: string; artista: string | null; tomOriginal: string | null };
 };
 type Evento = {
@@ -107,27 +107,64 @@ export default function MinhasEscalas() {
           </div>
 
           <h3 className="mt-4 font-bold text-[#1e3a8a]">Louvores deste culto</h3>
-          {e.musicas.length > 0 ? (
-            <ol className="mt-1.5 space-y-1.5">
-              {e.musicas.map((item, idx) => (
-                <li key={item.id} className="flex items-baseline gap-2">
-                  <span className="w-6 shrink-0 font-bold text-gray-500">{idx + 1}.</span>
-                  <span className="min-w-0">
-                    <a href={`/musicas/${item.musica.id}`} className="font-semibold text-indigo-800 hover:underline">
-                      {item.musica.titulo}
-                    </a>
-                    {item.musica.artista && <span className="text-gray-600"> · {item.musica.artista}</span>}
-                    {(item.tomUsado || item.musica.tomOriginal) && (
-                      <span className={`${selo} ml-2 bg-indigo-100 text-indigo-800`}>
-                        Tom {item.tomUsado || item.musica.tomOriginal}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
+          {e.musicas.length === 0 ? (
             <p className="mt-1 text-sm text-gray-500">Repertório ainda não definido para este culto.</p>
+          ) : (
+            <>
+              {(e.grupos ?? []).map((g) => {
+                const itens = e.musicas.filter((i) => i.grupoId === g.grupo.id);
+                return (
+                  <div key={g.grupo.id} className="mt-2">
+                    <h4 className="font-bold text-gray-700">{g.grupo.nome}</h4>
+                    {itens.length > 0 ? (
+                      <ol className="mt-1 space-y-1.5">
+                        {itens.map((item, idx) => (
+                          <li key={item.id} className="flex items-baseline gap-2">
+                            <span className="w-6 shrink-0 font-bold text-gray-500">{idx + 1}.</span>
+                            <span className="min-w-0">
+                              <a href={comBase(`/musicas/${item.musica.id}`)} className="font-semibold text-indigo-800 hover:underline">
+                                {item.musica.titulo}
+                              </a>
+                              {item.musica.artista && <span className="text-gray-600"> · {item.musica.artista}</span>}
+                              {(item.tomUsado || item.musica.tomOriginal) && (
+                                <span className={`${selo} ml-2 bg-indigo-100 text-indigo-800`}>
+                                  Tom {item.tomUsado || item.musica.tomOriginal}
+                                </span>
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="mt-1 text-sm text-gray-500">Nenhum louvor deste grupo ainda.</p>
+                    )}
+                  </div>
+                );
+              })}
+              {e.musicas.some((i) => !i.grupoId) && (
+                <div className="mt-2">
+                  <h4 className="font-bold text-gray-700">Sem grupo definido</h4>
+                  <ol className="mt-1 space-y-1.5">
+                    {e.musicas.filter((i) => !i.grupoId).map((item, idx) => (
+                      <li key={item.id} className="flex items-baseline gap-2">
+                        <span className="w-6 shrink-0 font-bold text-gray-500">{idx + 1}.</span>
+                        <span className="min-w-0">
+                          <a href={comBase(`/musicas/${item.musica.id}`)} className="font-semibold text-indigo-800 hover:underline">
+                            {item.musica.titulo}
+                          </a>
+                          {item.musica.artista && <span className="text-gray-600"> · {item.musica.artista}</span>}
+                          {(item.tomUsado || item.musica.tomOriginal) && (
+                            <span className={`${selo} ml-2 bg-indigo-100 text-indigo-800`}>
+                              Tom {item.tomUsado || item.musica.tomOriginal}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </>
           )}
         </section>
       ))}
