@@ -14,6 +14,12 @@ describe("normalizarNome", () => {
     expect(normalizarNome("filhos de deus")).toBe("Filhos de Deus");
   });
 
+  it("mantém Jesus com J maiúsculo em qualquer posição", () => {
+    expect(normalizarNome("JESUS É O CENTRO")).toBe("Jesus é o centro");
+    expect(normalizarNome("o que jesus fez por mim")).toBe("O que Jesus fez por mim");
+    expect(normalizarNome("deus enviou jesus")).toBe("Deus enviou Jesus");
+  });
+
   it("não altera a palavra deuses", () => {
     expect(normalizarNome("OS DEUSES DESTE MUNDO")).toBe("Os deuses deste mundo");
   });

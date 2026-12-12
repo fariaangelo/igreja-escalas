@@ -82,7 +82,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   link do CifraClub (a leitura automática da página trazia a página inteira). Na leitura do
   louvor, o celular mostra botões grandes **Louvor/Cifra** em largura total, como no desktop.
   Título e artista são normalizados ao salvar/importar — primeira letra maiúscula e demais
-  minúsculas, mantendo **Deus** sempre com D maiúsculo.
+  minúsculas, mantendo **Deus** sempre com D maiúsculo e **Jesus** sempre com J maiúsculo.
   Importação em lote do HolyLyrics é exclusiva do administrador (ver abaixo).
 - **Regras de escala (`/config/regras`)** — quem é escalado automaticamente por culto + função:
   fixo ou rodízio (unidade por culto/fim de semana, a cada N semanas, data âncora), grupo
