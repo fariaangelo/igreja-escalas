@@ -1,11 +1,22 @@
 # Escala Igreja
 
 Aplicativo web (Next.js + Prisma/PostgreSQL) para organização de cultos de uma igreja:
-modelos de culto semanais, escalas de músicos/vocais e demais funções, repertório de
-louvores por grupo (com letra/cifra para ensaio), confirmação de presença e gestão de
-membros. Cada igreja faz a **sua própria instalação** (VPS com Coolify ou Docker Compose).
+modelos de culto semanais, escalas de vocais (por grupo de louvor), levitas músicos e
+demais funções, repertório de louvores por grupo (com letra/cifra para ensaio),
+confirmação de presença e gestão de membros. Cada igreja faz a **sua própria instalação**
+(VPS com Coolify ou Docker Compose).
 
-Licença **PolyForm Noncommercial 1.0.0** — uso livre para igrejas/organizações sem fins lucrativos e uso pessoal; **proibido uso comercial, venda ou oferta como serviço pago**. Ver [`LICENSE`](LICENSE).
+Desenvolvido por **Ângelo Faria**. Licença **PolyForm Noncommercial 1.0.0** — uso livre
+para igrejas/organizações sem fins lucrativos e uso pessoal; **proibido uso comercial,
+venda ou oferta como serviço pago**. Ver [`LICENSE`](LICENSE).
+
+## Telas do sistema
+
+![Tela inicial do Escala Igreja](docs/screenshots/inicio.png)
+![Escalas das próximas 4 semanas](docs/screenshots/escalas.png)
+![Lista de louvores](docs/screenshots/louvores.png)
+![Membros e convites](docs/screenshots/membros.png)
+![Tela de login](docs/screenshots/login.png)
 
 ## Primeiro login (usuário e senha)
 
@@ -18,8 +29,9 @@ administrador:
   senhas vazadas conhecidas são recusadas). Guarde-a — não há senha de fábrica para recuperar.
 
 Configurações → Dados da igreja permite trocar nome/logomarca depois; `/setup` só funciona
-com o banco vazio (com igreja cadastrada, ele apenas avisa). Áreas/funções padrão (Louvor,
-Técnica, Transmissão) já vêm criadas; cultos e horários são configurados em Configurações.
+com o banco vazio (com igreja cadastrada, ele apenas avisa). Áreas/funções padrão já vêm
+criadas (**Louvor** para Vocal/grupos, **Levitas** para instrumentos, Técnica e Transmissão);
+cultos e horários são configurados em Configurações.
 
 **Login aceita três identificadores:** e-mail, **apelido** (`@seu.apelido`) ou **telefone**
 (com DDD). Cada um pode ser definido em **Meu perfil** (menu fixo). Esqueci a senha: pede o
@@ -143,11 +155,54 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 3. **Ministérios e funções** — ajuste áreas (Louvor, Técnica, Transmissão, Santa Ceia…) e funções (Vocal, Baixo, Mesa de som…).
 4. **Membros** — convide por link individual ou link para grupo (entra como membro) ou cadastre direto (com e-mail real); depois, na edição do membro, marque **funções e grupos** dele (pode ser mais de um de cada) e o papel (pastor/líder/admin).
 5. **Grupos de louvor** — crie os grupos (ex.: Boa Obra, Altares) e confira os membros/líderes.
-6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
+6. **Cultos-modelo** — nome, dia da semana, horário, ativo, **modalidade (presencial, online ou ambos)**, Santa Ceia do modelo quando aplicável, grupos padrão e vagas por função/quantidade.
 7. **Louvores** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada louvor, o administrador atribui o(s) grupo(s) que o enxergam.
 8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
 9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto** (com ordem de apresentação ↑/↓), escale as pessoas (vocais dentro de cada grupo, sem limite; instrumentos/levitas no culto todo), adicione até **3 louvores por grupo** e ajuste nome/data/horário se houver exceção — ex.: feriado movido de dia, culto excluído da programação, culto avulso cadastrado a partir do modelo ou marcação de **Santa Ceia naquele culto específico**.
 10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
+
+## Uso no dia a dia
+
+### Escalas e cultos
+
+- A tela **Escalas** mostra somente as **próximas 4 semanas**, apenas nos dias com culto.
+  O administrador gera o período em **Gerar próximas 4 semanas** a partir dos cultos-modelo
+  e das regras fixo/rodízio cadastradas.
+- Em cada culto é possível editar **nome, data, horário, modalidade
+  (presencial/online/ambos), Santa Ceia daquele culto específico, local, link e observações**.
+  Mover um culto de dia (ex.: feriado) mantém escala, grupos e louvores na nova data, e ele
+  não volta à data original nas próximas gerações.
+- O administrador também pode **excluir um culto da programação** (botão X) e **cadastrar um
+  culto avulso** a partir de um modelo em outra data, copiando grupos, vagas e regras.
+- Os **grupos de louvor** do culto têm **ordem de apresentação** editável com ↑/↓ em cada grupo.
+  Dentro de cada grupo montam-se até **3 louvores** em ordem.
+- **Vocais são escalados dentro de cada grupo**, sem limite por grupo; um vocal pode participar
+  de mais de um grupo no mesmo culto. **Instrumentos são dos levitas músicos** e ficam nas
+  vagas do culto todo. Quem tem as duas funções pode atuar como vocal e instrumentista no mesmo culto.
+- Cada escalado confirma/recusa a própria presença em **Escalas** ou **Minhas escalas**.
+
+### Louvores
+
+- Cadastre um a um (com letra, cifra, tom, BPM, links e grupos que enxergam), busque a letra
+  por título/artista, cole uma cifra copiada para separar letra/cifra automaticamente ou
+  importe em lote do HolyLyrics (ver abaixo). Não há importação automática por link do
+  CifraClub — cole manualmente o texto copiado.
+- Título e artista são normalizados ao salvar/importar e exibidos padronizados: primeira
+  letra maiúscula e demais minúsculas, mantendo **Deus** sempre com D maiúsculo e **Jesus**
+  sempre com J maiúsculo.
+- Na leitura/ensaio, use os botões **Louvor/Cifra** (no celular, em largura total) e o tamanho de fonte.
+
+### Membros, convites e perfil
+
+- Em **Membros**, cadastre direto com senha, envie **convite individual** preso a um e-mail
+  ou gere um **link compartilhável para grupo**; quem entra vira membro e o administrador
+  ajusta depois funções, grupos e papel.
+- Conta nova só é liberada depois da **confirmação do e-mail** enviada por SMTP (válida por
+  2 dias); em Membros é possível reenviar ou confirmar manualmente quando necessário.
+- Em **Meu perfil**, cada pessoa edita seus dados, troca a senha, ativa o MFA
+  (administrador/pastor) e pode **excluir a própria conta** informando a senha atual.
+- Sessão: o token de acesso dura **15 minutos**, mas é renovado automaticamente pelo token
+  de renovação de **30 dias**; sem renovação nesse período, basta logar de novo com a mesma senha.
 
 ## Importar louvores do HolyLyrics
 
@@ -203,7 +258,10 @@ Com o Coolify já instalado na VPS (ele cuida de proxy/HTTPS nas portas 80/443):
 2. Na aplicação, cadastre as variáveis de ambiente:
    - `DATABASE_URL=postgresql://<usuario>:<senha>@<host-interno-do-banco>:5432/<banco>` (host interno do recurso de banco);
    - `JWT_ACCESS_SECRET` e `EMAIL_ENC_KEY` (valores novos, `openssl rand -base64 48`);
-   - `APP_URL=https://seu-dominio` (ou `https://seu-dominio/escala` no deploy em subcaminho, abaixo).
+   - `APP_URL=https://seu-dominio` (ou `https://seu-dominio/escala` no deploy em subcaminho, abaixo);
+   - opcionais: `ACCESS_TOKEN_TTL_MIN=15` e `REFRESH_TOKEN_TTL_DAYS=30` (duração da sessão);
+     `SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/SMTP_FROM` como alternativa ao SMTP configurado
+     em Configurações → E-mail (a configuração da tela tem prioridade, por igreja).
 3. Em **Domains** da aplicação, cadastre o domínio (o Coolify emite o certificado).
    Para subcaminho (ex.: `amaodedeus.com.br/escala` ao lado de um site WordPress na raiz):
    cadastre o domínio **com o caminho** (`https://seu-dominio/escala` — o proxy do Coolify
@@ -211,6 +269,12 @@ Com o Coolify já instalado na VPS (ele cuida de proxy/HTTPS nas portas 80/443):
    e `APP_URL=https://seu-dominio/escala`. **Não** defina `NEXT_BASE_PATH` nesse caso.
 4. **Deploy.** O container aplica as migrations ao subir; com o banco vazio, o primeiro
    acesso cai em `/setup`. Agende o backup do banco no recurso Database (Backups) e pronto.
+
+**Atualizar em produção:** faça push para a branch `main` e rode **Deploy** no Coolify
+(use **Force rebuild** quando mudar variável build-time, Dockerfile ou dependências).
+As migrations são aplicadas automaticamente na subida do novo container; confira
+`https://seu-dominio/api/health` (ou `https://seu-dominio/escala/api/health` no subcaminho)
+e abra o app para validar as telas alteradas.
 
 ## Deploy numa VPS (Docker + Caddy)
 
@@ -291,6 +355,8 @@ Horários vêm de `SEED_HORA_*` (configuração, editáveis depois pelo admin). 
 usuários de exemplo: `SEED_SENHA_INICIAL` — troque antes de usar em produção.
 
 ## Licença
+
+Desenvolvido por **Ângelo Faria**.
 
 **PolyForm Noncommercial License 1.0.0** — uso permitido apenas para fins não comerciais
 (igrejas e demais organizações sem fins lucrativos podem usar livremente, inclusive com
