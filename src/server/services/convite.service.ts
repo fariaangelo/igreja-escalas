@@ -8,6 +8,7 @@ import { hashSenha, validarSenha } from "@/server/auth/password";
 import { normalizarApelido } from "@/server/services/usuario.service";
 import { rejeitarSeVazada } from "@/server/auth/password";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
+import { exigirEmailReal } from "@/server/auth/email";
 
 // Convite por link (WhatsApp/e-mail): quem se cadastra entra sempre como MEMBRO.
 // Promover a pastor/admin/líder e atribuir funções/grupos é depois, pelo administrador em Membros.
@@ -16,6 +17,7 @@ export async function criarConvite(ctx: Contexto, emailBruto: string, _papelSoli
   void _papelSolicitado;
   exigir(podeAdministrar(ctx));
   const email = emailBruto.trim().toLowerCase();
+  exigirEmailReal(email);
   if (await prisma.usuario.findUnique({ where: { email } })) {
     throw new HttpError(409, "Já existe um usuário com este e-mail.");
   }
@@ -54,6 +56,7 @@ export async function consultarConvite(token: string) {
 
 export async function aceitarConvite(token: string, d: { nome: string; apelido?: string; telefone?: string; senha: string }) {
   const c = await buscarConviteValido(token);
+  exigirEmailReal(c.email); // convites antigos com e-mail de teste não criam conta
   const erroSenha = validarSenha(d.senha, { email: c.email, nome: d.nome });
   if (erroSenha) throw new HttpError(400, erroSenha);
   await rejeitarSeVazada(d.senha);

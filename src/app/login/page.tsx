@@ -57,7 +57,7 @@ export default function Login() {
         <>
           <div>
             <label className={rotulo} htmlFor="login-email">E-mail, apelido ou telefone</label>
-            <input id="login-email" className={campo} type="text" autoComplete="username" placeholder="voce@exemplo.com, @apelido ou (11) 99999-0000"
+            <input id="login-email" className={campo} type="text" autoComplete="username" placeholder="voce@igreja.com.br, @apelido ou (11) 99999-0000"
               value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div>

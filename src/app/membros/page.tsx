@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
-import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
+import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
+import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo, iconeBtn, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
 import { IconeLapiz, IconeX } from "@/lib/icones";
 
 type Usuario = {
@@ -13,6 +14,7 @@ type Usuario = {
 };
 type FuncaoCatalogo = { id: string; nome: string; areaId: string; area: { nome: string } };
 type GrupoCatalogo = { id: string; nome: string };
+type ConviteAberto = { id: string; criadoEm: string; expiraEm: string; usos: number };
 type FormNovo = { nome: string; email: string; apelido: string; telefone: string; senha: string; senha2: string; papelGlobal: string };
 type FormEdicao = {
   id: string; nome: string; email: string; apelido: string; telefone: string; papelGlobal: string; ativo: boolean;
@@ -37,10 +39,13 @@ export default function Membros() {
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(true);
   const [erroPagina, setErroPagina] = useState("");
-  const [modo, setModo] = useState<"direto" | "convite">("direto");
+  const [modo, setModo] = useState<"direto" | "convite" | "grupo">("direto");
   const [novo, setNovo] = useState<FormNovo>({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
   const [conviteEmail, setConviteEmail] = useState("");
   const [linkConvite, setLinkConvite] = useState("");
+  const [diasGrupo, setDiasGrupo] = useState(15);
+  const [linkGrupo, setLinkGrupo] = useState("");
+  const [convitesAbertos, setConvitesAbertos] = useState<ConviteAberto[]>([]);
   const [editando, setEditando] = useState<FormEdicao>();
   const [tempGerada, setTempGerada] = useState<{ id: string; nome: string; senha: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -56,7 +61,13 @@ export default function Membros() {
       setCatalogoGrupos(j.grupos ?? []);
     } else setErroPagina(j.erro ?? "Não foi possível carregar os membros.");
   }
-  useEffect(() => { carregar(); }, []);
+  async function carregarConvitesAbertos() {
+    const r = await fetchApi("/api/convites/aberto");
+    if (!r.ok) return;
+    const j = await r.json().catch(() => ({}));
+    setConvitesAbertos(j.convites ?? []);
+  }
+  useEffect(() => { carregar(); void carregarConvitesAbertos(); }, []);
 
   function falhar(texto: string) { setOk(false); setMsg(texto); }
   function salvarMsg(texto: string) { setOk(true); setMsg(texto); }
@@ -64,6 +75,7 @@ export default function Membros() {
   async function cadastrarDireto() {
     if (novo.nome.trim().length < 2) return falhar("Informe o nome do membro.");
     if (!novo.email.includes("@")) return falhar("Informe um e-mail válido.");
+    if (emailDeTeste(novo.email)) return falhar(MENSAGEM_EMAIL_REAL);
     if (novo.senha !== novo.senha2) return falhar("As senhas não conferem.");
     setEnviando(true);
     try {
@@ -81,6 +93,7 @@ export default function Membros() {
 
   async function enviarConvite() {
     if (!conviteEmail.includes("@")) return falhar("Informe o e-mail da pessoa.");
+    if (emailDeTeste(conviteEmail)) return falhar(MENSAGEM_EMAIL_REAL);
     setEnviando(true);
     setLinkConvite("");
     try {
@@ -91,6 +104,28 @@ export default function Membros() {
       setLinkConvite(j.link ?? "");
       await carregar();
     } finally { setEnviando(false); }
+  }
+
+  async function gerarLinkGrupo() {
+    setEnviando(true);
+    setLinkGrupo("");
+    try {
+      const r = await postJson("/api/convites/aberto", { dias: diasGrupo });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível gerar o link.");
+      salvarMsg("Link para o grupo criado. Pode enviar no WhatsApp — cada pessoa cria a própria conta enquanto ele valer (sempre entra como membro).");
+      setLinkGrupo(j.link ?? "");
+      await carregarConvitesAbertos();
+    } finally { setEnviando(false); }
+  }
+
+  async function revogarLinkGrupo(id: string) {
+    if (!window.confirm("Encerrar este link? Quem ainda não se cadastrou não conseguirá mais usar.")) return;
+    const r = await postJson(`/api/convites/aberto/${id}/revogar`, {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível encerrar o link.");
+    salvarMsg("Link encerrado.");
+    await carregarConvitesAbertos();
   }
 
   async function salvarEdicao() {
@@ -138,7 +173,16 @@ ${linkConvite}
 
 Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a administração ajusta suas funções e grupos. Deus abençoe!` : "";
 
-  const botaoModo = (valor: "direto" | "convite", texto: string) => (
+  const mensagemGrupo = linkGrupo ? `Olá! Este é o link do aplicativo Louvor & Escalas da nossa igreja.
+
+Nele você vê suas escalas nos cultos, confirma presença e ensaia os louvores de cada culto pelo celular.
+
+O link é para o grupo: cada pessoa cria a própria conta por ele. Para entrar, abra:
+${linkGrupo}
+
+Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajusta as funções e grupos. Deus abençoe!` : "";
+
+  const botaoModo = (valor: "direto" | "convite" | "grupo", texto: string) => (
     <button className={`rounded-md px-4 py-1.5 font-semibold ${modo === valor ? "bg-indigo-700 text-white" : "text-gray-700"}`}
       onClick={() => setModo(valor)} aria-pressed={modo === valor}>{texto}</button>
   );
@@ -164,6 +208,7 @@ Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a adm
             <div className="inline-flex rounded-lg border border-gray-300 bg-gray-50 p-1" role="tablist" aria-label="Forma de cadastro">
               {botaoModo("direto", "Criar com senha")}
               {botaoModo("convite", "Convidar por e-mail")}
+              {botaoModo("grupo", "Link para grupo")}
             </div>
 
             {modo === "direto" ? (
@@ -175,8 +220,9 @@ Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a adm
                       value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
                   </div>
                   <div>
-                    <label className={rotulo} htmlFor="m-email">E-mail (será o login)</label>
-                    <input id="m-email" className={campo} type="email" autoComplete="off" placeholder="maria@exemplo.com"
+                    <label className={rotulo} htmlFor="m-email">E-mail (obrigatório, será o login)</label>
+                    <input id="m-email" className={campo} type="email" autoComplete="off" required
+                      placeholder="maria@igreja.com.br"
                       value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
                   </div>
                   <div>
@@ -215,11 +261,11 @@ Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a adm
                   {enviando ? "Cadastrando…" : "Cadastrar membro"}
                 </button>
               </div>
-            ) : (
+            ) : modo === "convite" ? (
               <div className="space-y-3">
                 <div>
-                  <label className={rotulo} htmlFor="c-email">E-mail da pessoa</label>
-                  <input id="c-email" className={campo} type="email" placeholder="pessoa@exemplo.com"
+                  <label className={rotulo} htmlFor="c-email">E-mail da pessoa (obrigatório)</label>
+                  <input id="c-email" className={campo} type="email" required placeholder="pessoa@igreja.com.br"
                     value={conviteEmail} onChange={(e) => setConviteEmail(e.target.value)} />
                   <p className="mt-1 text-sm text-gray-500">
                     A pessoa se cadastra pelo link e entra como <strong>membro</strong>; depois você ajusta
@@ -248,6 +294,67 @@ Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a adm
                         Copiar mensagem
                       </button>
                     </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-600">
+                  Um único link para mandar no grupo de WhatsApp. <strong>Cada pessoa cria a própria conta</strong>
+                  {" "}(sempre como membro) enquanto o link estiver válido; depois você ajusta funções, grupos e
+                  tipo de acesso aqui na lista.
+                </p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div>
+                    <label className={rotulo} htmlFor="g-dias">Validade do link</label>
+                    <select id="g-dias" className={campo} value={diasGrupo}
+                      onChange={(e) => setDiasGrupo(Number(e.target.value))}>
+                      <option value={7}>7 dias</option>
+                      <option value={15}>15 dias</option>
+                      <option value={30}>30 dias</option>
+                    </select>
+                  </div>
+                  <button className={botao} disabled={enviando} onClick={() => void gerarLinkGrupo()}>
+                    {enviando ? "Gerando link…" : "Gerar link para o grupo"}
+                  </button>
+                </div>
+                {linkGrupo && (
+                  <div className="space-y-2">
+                    <label className={rotulo} htmlFor="g-link">Link para o grupo — copie e envie:</label>
+                    <div className="flex gap-2">
+                      <input id="g-link" className={campo} readOnly value={linkGrupo} onFocus={(e) => e.target.select()} />
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(linkGrupo); salvarMsg("Link copiado."); }}>
+                        Copiar link
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a className="inline-block rounded-lg bg-[#25D366] px-4 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-95"
+                        href={`https://wa.me/?text=${encodeURIComponent(mensagemGrupo)}`}
+                        target="_blank" rel="noreferrer">
+                        Enviar no WhatsApp
+                      </a>
+                      <button className={botaoSecundario} onClick={() => { void navigator.clipboard?.writeText(mensagemGrupo); salvarMsg("Mensagem copiada — cole no WhatsApp."); }}>
+                        Copiar mensagem
+                      </button>
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      O link aparece aqui só ao gerar. Se perder, gere outro — o anterior deixa de funcionar.
+                    </p>
+                  </div>
+                )}
+                {convitesAbertos.length > 0 && (
+                  <div className="space-y-1 border-t border-gray-100 pt-3">
+                    <p className="text-sm font-semibold">Links ativos</p>
+                    <ul className="space-y-1.5">
+                      {convitesAbertos.map((c) => (
+                        <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <span className="text-gray-600">
+                            criado em {fmtData(c.criadoEm)} · expira em {fmtData(c.expiraEm)} · {c.usos} cadastro(s)
+                          </span>
+                          <button className={botaoPerigo} onClick={() => void revogarLinkGrupo(c.id)}>Encerrar link</button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>

@@ -42,9 +42,11 @@ no `.env` (obrigatória — o seed falha sem ela). **Nunca use o seed em produç
 | **Coordenador de área** | Escala e funções da sua área |
 | **Membro** | Vê suas escalas e louvores (Minhas escalas), confirma/recusa a própria escala, lança as próprias indisponibilidades, edita o próprio perfil |
 
-Quem convida pelo link (WhatsApp) entra sempre como **membro**; promover a pastor/admin/líder
-e atribuir funções/grupos é feito depois pelo administrador em **Membros**. Gestores
-(administrador/pastor) devem ativar o **MFA** em Meu perfil.
+Quem entra por convite (individual ou link de grupo) vira sempre **membro**; promover a
+pastor/admin/líder e atribuir funções/grupos é feito depois pelo administrador em
+**Membros**. O cadastro exige um **e-mail real** (é por ele que a pessoa recupera a senha);
+domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem ativar o
+**MFA** em Meu perfil.
 
 ## Funcionalidades atuais
 
@@ -83,14 +85,23 @@ e atribuir funções/grupos é feito depois pelo administrador em **Membros**. G
   de app) e Outlook/Hotmail (`smtp-mail.outlook.com:587`). Senhas criptografadas (AES-GCM,
   chave `EMAIL_ENC_KEY`), nunca devolvidas pela API; botão de envio de teste. Recebimento
   (IMAP/POP) não é usado pelo app. Sem SMTP configurado, os e-mails ficam só no log.
-- **Convite por link (WhatsApp)** — em Membros → “Convidar por e-mail”, o administrador gera um
-  link individual (7 dias) já com a mensagem explicativa pronta para enviar no WhatsApp
-  (botão ou copiar mensagem). Quem se cadastra entra como **membro**; funções, grupos e
-  papel (pastor/líder/admin) são ajustados depois pelo administrador na lista de membros.
+- **Convites (WhatsApp)** — em **Membros** há duas formas, ambas com mensagem pronta para
+  enviar no WhatsApp:
+  - **Convite individual** — link de uso único, preso ao e-mail informado e válido por
+    7 dias (`CONVITE_TTL_DIAS`). Um novo convite para o mesmo e-mail invalida o anterior.
+  - **Link para grupo** — um único link compartilhável (ex.: no grupo da igreja): cada
+    pessoa cria a própria conta com o próprio e-mail enquanto o link valer (7, 15 ou 30
+    dias). A lista mostra os links ativos com o contador de cadastros, e “Encerrar link”
+    revoga na hora; gerar outro link encerra o anterior.
+  Quem se cadastra entra como **membro**; funções, grupos e papel (pastor/líder/admin) são
+  ajustados depois pelo administrador na lista de membros. O e-mail é obrigatório e precisa
+  ser real — é o login e o caminho de recuperação de senha.
 - **Logomarca** — o upload (PNG reduzido no navegador, guardado na coluna `igrejas.logo`)
   exige a migration `20261211130000_logo_igreja`; sem ela o topo exibia só o nome, sem erro
   visível na tela (o erro fica no log do servidor).
-- **Visual** — componentes compartilhados em `src/lib/ui.ts` (campos, botões, cartões, selos),
+- **Visual** — tela inicial deslogada de apresentação (o que o app faz, como entrar e CTA
+  “Entrar”, sem o menu interno); depois do login, o painel com os atalhos. Componentes
+  compartilhados em `src/lib/ui.ts` (campos, botões, cartões, selos),
   cabeçalho fixo com logo/nome da igreja, **menu fixo de botões** para trocar de tela,
   **tema claro/escuro** selecionável (botão sol/lua no menu, salvo no navegador), telas
   responsivas (mobile e desktop) e cache de navegação de 30s para trocas mais rápidas.
@@ -100,7 +111,7 @@ e atribuir funções/grupos é feito depois pelo administrador em **Membros**. G
 1. **Setup/login** — crie igreja + administrador em `/setup` e **ative o MFA** em Meu perfil (admin/pastor).
 2. **Configurações → Dados da igreja** — nome e logomarca; em **E-mail**, configure o SMTP e envie o teste.
 3. **Ministérios e funções** — ajuste áreas (Louvor, Técnica, Transmissão, Santa Ceia…) e funções (Vocal, Baixo, Mesa de som…).
-4. **Membros** — convide pelo link/WhatsApp (entra como membro) ou cadastre direto; depois, na edição do membro, marque **funções e grupos** dele (pode ser mais de um de cada) e o papel (pastor/líder/admin).
+4. **Membros** — convide por link individual ou link para grupo (entra como membro) ou cadastre direto (com e-mail real); depois, na edição do membro, marque **funções e grupos** dele (pode ser mais de um de cada) e o papel (pastor/líder/admin).
 5. **Grupos de louvor** — crie os grupos (ex.: Boa Obra, Altares) e confira os membros/líderes.
 6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
 7. **Músicas** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada música, o administrador atribui o(s) grupo(s) que a enxergam.

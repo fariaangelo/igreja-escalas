@@ -36,6 +36,7 @@ export default function MenuPrincipal() {
   const [bloqueado, setBloqueado] = useState(false);
   const [escuro, setEscuro] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [carregado, setCarregado] = useState(false);
 
   useEffect(() => {
     setEscuro(document.documentElement.classList.contains("dark"));
@@ -54,7 +55,8 @@ export default function MenuPrincipal() {
             Object.values(u.areas ?? {}).includes("COORDENADOR"),
         });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCarregado(true));
   }, []);
 
   function alternarTema() {
@@ -73,7 +75,10 @@ export default function MenuPrincipal() {
   if (bloqueado) return null;
   if (pathname.startsWith("/login") || pathname.startsWith("/setup")
     || pathname.startsWith("/trocar-senha") || pathname.startsWith("/convite/")
+    || pathname.startsWith("/convite-aberto/")
     || pathname.startsWith("/redefinir-senha")) return null;
+  // Antes do login não há menu de telas: a página inicial apresenta o app e o botão Entrar.
+  if (!carregado || !perfil) return null;
 
   const itens: { href: string; texto: string; corAtiva: string }[] = [
     { href: "/", texto: "Início", corAtiva: "bg-white text-indigo-800 shadow-sm" },

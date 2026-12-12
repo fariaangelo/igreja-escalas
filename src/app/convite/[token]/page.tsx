@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
+import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
 import { campo, rotulo, botao, comBase } from "@/lib/ui";
 
 export default function Convite() {
@@ -18,8 +19,9 @@ export default function Convite() {
   useEffect(() => {
     fetchApi(`/api/convites/${token}`).then(async (r) => {
       const j = await r.json();
-      if (r.ok) setEmail(j.email);
-      else setErro(j.erro);
+      if (!r.ok) setErro(j.erro);
+      else if (emailDeTeste(j.email)) setErro(`${MENSAGEM_EMAIL_REAL} Peça um novo convite com o e-mail real da pessoa.`);
+      else setEmail(j.email);
     });
   }, [token]);
 

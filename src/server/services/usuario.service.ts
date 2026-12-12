@@ -4,15 +4,19 @@ import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { exigir, podeAdministrar, type Contexto } from "@/server/auth/permissoes";
 import { gerarSenhaTemporaria, hashSenha, rejeitarSeVazada, validarSenha } from "@/server/auth/password";
+import { exigirEmailReal } from "@/server/auth/email";
+import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
 
 const nome = z.string().trim().min(2, "Informe o nome").max(120);
 const email = z.string().trim().toLowerCase().email("Informe um e-mail válido").max(200);
+// Contas novas exigem e-mail real (é por ele que a pessoa recupera a senha).
+const emailConta = email.refine((e) => !emailDeTeste(e), { message: MENSAGEM_EMAIL_REAL });
 const telefone = z.string().trim().max(30).optional();
 const apelidoInput = z.string().trim().max(40).nullable().optional();
 const papel = z.enum(["ADMIN", "PASTOR", "LIDER_LOUVOR", "MEMBRO"]);
 
 export const criarUsuarioSchema = z.object({
-  nome, email, telefone, apelido: apelidoInput, papelGlobal: papel.default("MEMBRO"),
+  nome, email: emailConta, telefone, apelido: apelidoInput, papelGlobal: papel.default("MEMBRO"),
   senha: z.string().min(1).max(128),
 });
 export const atualizarUsuarioSchema = z.object({
@@ -127,7 +131,10 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
   }
 
   // Identificadores de login (e-mail/apelido/telefone únicos quando presentes).
-  if (d.email !== undefined && d.email !== alvo.email) await assertEmailLivre(d.email, alvo.id);
+  if (d.email !== undefined && d.email !== alvo.email) {
+    exigirEmailReal(d.email);
+    await assertEmailLivre(d.email, alvo.id);
+  }
   const apelidoNovo = d.apelido !== undefined ? normalizarApelido(d.apelido) : undefined;
   if (apelidoNovo !== undefined) await assertApelidoLivre(ctx.igrejaId, apelidoNovo, alvo.id);
   const telefoneNovo = d.telefone !== undefined ? normalizarTelefone(d.telefone) : undefined;
@@ -186,7 +193,10 @@ export async function atualizarMeuPerfil(ctx: Contexto, dados: unknown) {
   const d = meuPerfilSchema.parse(dados);
   const alvo = await prisma.usuario.findFirst({ where: { id: ctx.id, igrejaId: ctx.igrejaId } });
   if (!alvo) throw new HttpError(404, "Usuário não encontrado.");
-  if (d.email !== undefined && d.email !== alvo.email) await assertEmailLivre(d.email, alvo.id);
+  if (d.email !== undefined && d.email !== alvo.email) {
+    exigirEmailReal(d.email);
+    await assertEmailLivre(d.email, alvo.id);
+  }
   const apelidoNovo = d.apelido !== undefined ? normalizarApelido(d.apelido) : undefined;
   if (apelidoNovo !== undefined) await assertApelidoLivre(ctx.igrejaId, apelidoNovo, alvo.id);
   const telefoneNovo = d.telefone !== undefined ? normalizarTelefone(d.telefone) : undefined;

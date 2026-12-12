@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
+import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
 import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, rotuloPapel, ehGestorPapel } from "@/lib/ui";
 
 type Usuario = {
@@ -43,6 +44,7 @@ export default function Perfil() {
   async function salvarDados() {
     if (form.nome.trim().length < 2) { setOk(false); setMsg("Informe o nome."); return; }
     if (!form.email.includes("@")) { setOk(false); setMsg("Informe um e-mail válido."); return; }
+    if (form.email !== usuario?.email && emailDeTeste(form.email)) { setOk(false); setMsg(MENSAGEM_EMAIL_REAL); return; }
     setSalvando(true);
     try {
       const r = await fetchApi("/api/auth/perfil", {
@@ -129,7 +131,7 @@ export default function Perfil() {
           )}
         </div>
         {campoTexto("nome", "Nome completo", "Seu nome")}
-        {campoTexto("email", "E-mail (login)", "voce@exemplo.com", "Você também pode entrar com apelido ou telefone — ver abaixo.")}
+        {campoTexto("email", "E-mail (obrigatório, login)", "voce@igreja.com.br", "É por ele que você recupera a senha. E-mails de exemplo/teste não são aceitos.")}
         {campoTexto("apelido", "Apelido (login)", "@seu.apelido", "3 a 30 letras, números, ponto, hífen ou underline. Sem espaços.")}
         {campoTexto("telefone", "Telefone (login)", "(11) 99999-0000", "Com DDD. Pode ser usado para entrar no app.")}
         <button className={botao} disabled={salvando || !usuario} onClick={() => void salvarDados()}>

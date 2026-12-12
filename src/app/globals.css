@@ -49,6 +49,10 @@ button, a.block { cursor: pointer; }
 .dark main .text-gray-600, .dark main .text-gray-500 { color: #a7b0c2; }
 .dark main .text-\[\#1e3a8a\] { color: #a5b4fc; }
 .dark main .text-indigo-800, .dark main .text-indigo-700 { color: #a5b4fc; }
+.dark main .text-indigo-900 { color: #c7d2fe; }
+.dark main .bg-indigo-50, .dark main .bg-indigo-50\/60 { background-color: #232a45; }
+.dark main .hover\:bg-indigo-50:hover { background-color: #2b3560; }
+.dark main .border-indigo-200, .dark main .border-indigo-300 { border-color: #4338ca; }
 .dark main .bg-indigo-100 { background-color: #2e2a5e; }
 .dark main .text-emerald-800, .dark main .text-emerald-700 { color: #6ee7b7; }
 .dark main .text-emerald-600 { color: #34d399; }
