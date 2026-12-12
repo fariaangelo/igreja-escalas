@@ -1,29 +1,73 @@
-# Louvor & Escalas — Etapa 1
+# Louvor & Escalas
 
-Estrutura do projeto, Docker, banco (Prisma/PostgreSQL), migrations e seed.
-O README completo (deploy no Coolify, backup, testes) será finalizado na Etapa 6.
+Aplicativo web (Next.js + Prisma/PostgreSQL) para organização de cultos de uma igreja:
+modelos de culto semanais, escalas de músicos/vocais e demais funções, repertório de
+louvores por grupo (com letra/cifra para ensaio), confirmação de presença e gestão de
+membros. Cada igreja faz a **sua própria instalação** (VPS com Coolify ou Docker Compose).
 
-## Primeiro acesso (setup)
+Licença MIT — ver [`LICENSE`](LICENSE).
 
-Numa instalação nova (banco vazio), acesse a raiz do app: sem nenhuma igreja cadastrada,
-você é redirecionado para `/setup` e cria a **igreja + o primeiro administrador** ali
-(áreas/funções padrão já vêm criadas; cultos e horários são configurados depois em
-Configurações). Depois que a primeira igreja existe, `/setup` apenas avisa e não cria
-mais nada. O `npm run db:seed` continua existindo para desenvolvimento, com usuários de
-exemplo — não use em produção.
+## Primeiro login (usuário e senha)
+
+**Em qualquer instalação nova (banco vazio), não existe usuário/senha padrão.** Ao abrir a
+raiz do app você é redirecionado para **`/setup`** e cria ali a igreja e o primeiro
+administrador:
+
+- **Usuário de login:** o e-mail informado no setup (depois também valem apelido e telefone — ver abaixo);
+- **Senha:** a que você define no setup (mínimo 12 caracteres, com letras/números/símbolos;
+  senhas vazadas conhecidas são recusadas). Guarde-a — não há senha de fábrica para recuperar.
+
+Configurações → Dados da igreja permite trocar nome/logomarca depois; `/setup` só funciona
+com o banco vazio (com igreja cadastrada, ele apenas avisa). Áreas/funções padrão (Louvor,
+Técnica, Transmissão) já vêm criadas; cultos e horários são configurados em Configurações.
+
+**Login aceita três identificadores:** e-mail, **apelido** (`@seu.apelido`) ou **telefone**
+(com DDD). Cada um pode ser definido em **Meu perfil** (menu fixo). Esqueci a senha: pede o
+e-mail e envia o link **se o SMTP estiver configurado** (Configurações → E-mail); sem SMTP,
+o link vai apenas para o log do servidor.
+
+**Desenvolvimento (seed):** `npm run db:seed` cria usuários de exemplo
+(`admin@exemplo.com`, `priscila@exemplo.com`, `elisangela@exemplo.com`, `geovanna@exemplo.com`,
+`live1@exemplo.com`, `tecnico1@exemplo.com`…) com a senha definida em `SEED_SENHA_INICIAL`
+no `.env` (obrigatória — o seed falha sem ela). **Nunca use o seed em produção.**
+
+## Papéis e permissões
+
+| Papel | O que pode |
+|---|---|
+| **Administrador** | Tudo: contas/membros, convites, senha temporária, configurações da igreja/logo/e-mail, cultos-modelo, áreas, grupos, funções, regras, gerar a escala do mês, escalar em qualquer área, importar HolyLyrics, atribuir músicas/membros a grupos |
+| **Pastor** | Acompanha tudo (vê todas as músicas e escalas), edita louvores e mexe nas escalas; **não** altera configurações/contas (só leitura em Configurações) |
+| **Líder de louvor** | Louvores (criar/editar, sem importar em lote), funções das áreas de louvor, regras e escalas/repertório dos cultos com grupos de louvor, indisponibilidade dos membros dos grupos |
+| **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera; cadastra/edita músicas |
+| **Coordenador de área** | Escala e funções da sua área |
+| **Membro** | Vê suas escalas e louvores (Minhas escalas), confirma/recusa a própria escala, lança as próprias indisponibilidades, edita o próprio perfil |
+
+Quem convida pelo link (WhatsApp) entra sempre como **membro**; promover a pastor/admin/líder
+e atribuir funções/grupos é feito depois pelo administrador em **Membros**. Gestores
+(administrador/pastor) devem ativar o **MFA** em Meu perfil.
 
 ## Funcionalidades atuais
 
-- **Configurações (`/config`, somente ADMIN)** — modelos de culto semanais (nome, dia, hora,
+- **Configurações (`/config`)** — modelos de culto semanais (nome, dia, hora,
   ativo/remoto, grupos que tocam por padrão e vagas por função com quantidade, obrigatória e
   "ativa ao gerar"); ministérios/áreas e funções com criar, renomear e excluir (exclusão é
   bloqueada quando o item está em uso em cultos/escalas); grupos de louvor; e vínculo
   pessoa × função (define quem pode ser escalado na função).
-- **Escalas (`/escalas`)** — visão por mês, geração automática a partir dos modelos e regras
-  FIXO/RODÍZIO (pessoas indisponíveis na data são puladas), atribuição e remoção manual
-  (admin, coordenador da área ou líder de grupo do culto; valida função cadastrada, vaga
-  completa, duplicidade e indisponibilidade) e confirmação/recusa **somente pelo próprio
-  escalado**, com motivo opcional na recusa.
+- **Escalas (`/escalas`)** — **calendário mensal** (clicar no dia abre os cultos dele),
+  geração automática a partir dos modelos e regras FIXO/RODÍZIO (pessoas indisponíveis na
+  data são puladas), atribuição e remoção manual (gestor, pastor, líder de louvor,
+  coordenador da área ou líder de grupo do culto; valida função cadastrada, vaga completa —
+  ajustável com −/+ por culto — duplicidade e indisponibilidade), seleção dos **grupos de
+  louvor do culto** (2–3 no domingo) com **até 3 louvores por grupo** em ordem, edição de
+  **data/horário/local/link** de qualquer culto já gerado, e confirmação/recusa **somente
+  pelo próprio escalado**, com motivo opcional na recusa.
+- **Minhas escalas (`/minhas-escalas`)** — próximos cultos do membro, com suas funções/status
+  e os louvores de cada grupo para ensaiar (letra/cifra no detalhe da música).
+- **Buscar letra/cifra na internet** — no cadastro da música: busca de letra por
+  título+artista (API aberta lyrics.ovh), importação pelo link do CifraClub (tentativa
+  automática; o site costuma bloquear robôs de servidor) e **colar a cifra copiada** com
+  separação automática letra/cifra e detecção do tom. Importação em lote do HolyLyrics é
+  exclusiva do administrador (ver abaixo).
 - **Regras de escala (`/config/regras`)** — quem é escalado automaticamente por culto + função:
   fixo ou rodízio (unidade por culto/fim de semana, a cada N semanas, data âncora), grupo
   opcional e lista ordenada de pessoas (somente ativas com a função cadastrada).
@@ -47,7 +91,22 @@ exemplo — não use em produção.
   exige a migration `20261211130000_logo_igreja`; sem ela o topo exibia só o nome, sem erro
   visível na tela (o erro fica no log do servidor).
 - **Visual** — componentes compartilhados em `src/lib/ui.ts` (campos, botões, cartões, selos),
-  cabeçalho fixo com logo/nome da igreja, telas responsivas (mobile e desktop).
+  cabeçalho fixo com logo/nome da igreja, **menu fixo de botões** para trocar de tela,
+  **tema claro/escuro** selecionável (botão sol/lua no menu, salvo no navegador), telas
+  responsivas (mobile e desktop) e cache de navegação de 30s para trocas mais rápidas.
+
+## Guia rápido de uso (primeiros passos)
+
+1. **Setup/login** — crie igreja + administrador em `/setup` e **ative o MFA** em Meu perfil (admin/pastor).
+2. **Configurações → Dados da igreja** — nome e logomarca; em **E-mail**, configure o SMTP e envie o teste.
+3. **Ministérios e funções** — ajuste áreas (Louvor, Técnica, Transmissão, Santa Ceia…) e funções (Vocal, Baixo, Mesa de som…).
+4. **Membros** — convide pelo link/WhatsApp (entra como membro) ou cadastre direto; depois, na edição do membro, marque **funções e grupos** dele (pode ser mais de um de cada) e o papel (pastor/líder/admin).
+5. **Grupos de louvor** — crie os grupos (ex.: Boa Obra, Altares) e confira os membros/líderes.
+6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
+7. **Músicas** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada música, o administrador atribui o(s) grupo(s) que a enxergam.
+8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
+9. **Escalas** — gere o mês (admin), no calendário abra o dia, selecione os **grupos daquele culto**, escale as pessoas, adicione até **3 louvores por grupo** e ajuste data/horário se houver exceção.
+10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
 
 ## Importar músicas do HolyLyrics
 
@@ -70,25 +129,47 @@ O caminho suportado é **exportar → importar arquivo**:
 ## Desenvolvimento local
 
 ```bash
-cp .env.example .env            # preencha JWT_* e senhas
-# para rodar fora do Docker, troque o host "db" por "localhost" no DATABASE_URL
-docker compose up -d db minio
+cp .env.example .env            # preencha JWT_ACCESS_SECRET, EMAIL_ENC_KEY, senhas do banco e SEED_SENHA_INICIAL
+                                # DATABASE_URL com host "db" é para dentro do Docker; fora dele use "localhost"
+docker compose up -d db minio   # ou um PostgreSQL 16 local
 npm install
-npx prisma migrate dev --create-only --name init
-cat prisma/sql/pg_trgm.sql >> prisma/migrations/*_init/migration.sql   # busca textual (pg_trgm)
-npx prisma migrate dev          # aplica a migration
-npm run db:seed
+npx prisma migrate deploy       # aplica as migrations versionadas (inclui pg_trgm)
+npm run db:seed                 # SOMENTE desenvolvimento: cria igreja e usuários de exemplo
 npm run dev                     # http://localhost:3000  (GET /api/health)
 ```
+
+Sem Docker, o atalho de produção local é `npm run build && npm run start` — atenção:
+rodar `npm run dev` depois disso apaga o build e o `start` volta a exigir um novo `build`
+(o script `npm run prod` faz build+start juntos e evita o erro).
 
 ## Subir tudo com um único compose
 
 ```bash
 docker compose up -d --build
-docker compose exec app npx prisma db seed   # apenas na primeira vez
+# NÃO rode o seed em produção: na primeira subida, use a tela /setup (ver "Primeiro login")
 ```
 
 O container `app` roda `prisma migrate deploy` ao iniciar.
+
+## Deploy no Coolify (caminho usado em produção)
+
+Com o Coolify já instalado na VPS (ele cuida de proxy/HTTPS nas portas 80/443):
+
+1. Crie um projeto (ex.: “Louvor & Escalas”) e, dentro dele:
+   - **Database → PostgreSQL** (ex.: `louvor-db`) — anote usuário/senha/banco gerados;
+   - **Application → Dockerfile**, repositório público `https://github.com/fariaangelo/louvor-escalas.git`
+     (troque usuário/repo pelo seu), branch `main`, porta **3000**.
+2. Na aplicação, cadastre as variáveis de ambiente:
+   - `DATABASE_URL=postgresql://<usuario>:<senha>@<host-interno-do-banco>:5432/<banco>` (host interno do recurso de banco);
+   - `JWT_ACCESS_SECRET` e `EMAIL_ENC_KEY` (valores novos, `openssl rand -base64 48`);
+   - `APP_URL=https://seu-dominio` (ou `https://seu-dominio/escala` no deploy em subcaminho, abaixo).
+3. Em **Domains** da aplicação, cadastre o domínio (o Coolify emite o certificado).
+   Para subcaminho (ex.: `amaodedeus.com.br/escala` ao lado de um site WordPress na raiz):
+   cadastre o domínio **com o caminho** (`https://seu-dominio/escala` — o proxy do Coolify
+   faz StripPrefix) e defina `NEXT_PUBLIC_BASE_PATH=/escala` como variável **build time + runtime**
+   e `APP_URL=https://seu-dominio/escala`. **Não** defina `NEXT_BASE_PATH` nesse caso.
+4. **Deploy.** O container aplica as migrations ao subir; com o banco vazio, o primeiro
+   acesso cai em `/setup`. Agende o backup do banco no recurso Database (Backups) e pronto.
 
 ## Deploy numa VPS (Docker + Caddy)
 
@@ -104,8 +185,11 @@ rsync -avz --exclude node_modules --exclude .next --exclude .env \
 ```bash
 cd /opt/louvor-escalas
 cp .env.example .env
-openssl rand -base64 48   # gera cada segredo; rode 3x (JWT_ACCESS, JWT_REFRESH, S3_SECRET)
-nano .env                 # preencha POSTGRES_PASSWORD (igual na DATABASE_URL), JWT_*, S3_SECRET_KEY
+openssl rand -hex 24      # senha do banco (hex: sem caracteres especiais na URL)
+openssl rand -base64 48   # JWT_ACCESS_SECRET
+openssl rand -base64 48   # EMAIL_ENC_KEY (criptografia das senhas de e-mail/MFA)
+openssl rand -base64 48   # S3_SECRET_KEY (só se for usar o MinIO do compose)
+nano .env                 # preencha POSTGRES_PASSWORD (igual na DATABASE_URL), JWT_ACCESS_SECRET, EMAIL_ENC_KEY
                           # APP_URL=https://seu-dominio (ou http://IP:3000 só para o teste inicial)
 ```
 
@@ -136,6 +220,19 @@ O app fica só em `127.0.0.1:3000` no compose — externo só pelo proxy.
 (as migrations são aplicadas na subida). Os volumes `db_data`/`db_backups` nunca são
 apagados por isso.
 
+## Problemas comuns (troubleshooting)
+
+- **`npm run start` falha com “Could not find a production build”** — rode `npm run build`
+  antes, ou use `npm run prod` (build+start). Rodar `npm run dev` apaga o build de produção.
+- **Login não entra pelo celular na rede interna** — em produção sobre `http://192.168.x.x`
+  o cookie de sessão só é marcado `Secure` quando `APP_URL` é `https://`; confira se o
+  aparelho está na mesma rede e se o servidor está rodando no PC/VPS.
+- **E-mail de recuperação não chega** — sem SMTP configurado (Configurações → E-mail) o
+  link vai só para o log do servidor (`docker compose logs app`). Rode o “Enviar e-mail
+  de teste” da tela para validar host/porta/SSL e a senha (Gmail: senha de app).
+- **403 ao salvar algo** — papel sem permissão para aquela ação (ver a tabela de papéis).
+- **`/setup` diz que a igreja já existe** — comportamento correto após o primeiro cadastro.
+
 ## Backup diário
 
 O serviço `db_backup` faz `pg_dump` diário no volume `db_backups`
@@ -151,3 +248,7 @@ Cria: igreja, áreas, funções, grupos Boa Obra e Altares, 3 modelos de culto c
 e usuários de exemplo (Priscila líder dos dois grupos; Elisangela e Geovanna baixistas).
 Horários vêm de `SEED_HORA_*` (configuração, editáveis depois pelo admin). Senha inicial dos
 usuários de exemplo: `SEED_SENHA_INICIAL` — troque antes de usar em produção.
+
+## Licença
+
+MIT — ver [`LICENSE`](LICENSE).
