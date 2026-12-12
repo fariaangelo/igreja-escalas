@@ -17,13 +17,14 @@ type VagaModeloAuto = {
   funcao: { nome: string };
 };
 type RegraModeloAuto = {
-  funcaoId: string; tipo: string; ancora: Date | null; aCadaSemanas: number;
+  funcaoId: string; tipo: string; grupoId: string | null; ancora: Date | null; aCadaSemanas: number;
   pessoas: { usuarioId: string }[];
 };
 
 function montarEscalasAutomaticas(
   vagas: VagaModeloAuto[],
   regras: RegraModeloAuto[],
+  gruposDoEvento: string[],
   data: Date,
   iso: string,
   periodos: PeriodoIndisponivel[],
@@ -33,12 +34,15 @@ function montarEscalasAutomaticas(
     if (!r || !r.pessoas.length) return [];
     const pessoas = r.pessoas.map((p) => p.usuarioId);
     const ini = r.tipo === "RODIZIO" ? indiceRodizio(data, r.ancora ?? data, r.aCadaSemanas, pessoas.length) : 0;
+    const ehVocal = ehFuncaoVocal(v.funcao.nome);
     // Vocal em regra FIXA: todos os vocais da lista entram (cada grupo tem vários).
     // Em RODIZIO, a quantidade da vaga continua definindo quantos são escolhidos.
-    const quantidade = ehFuncaoVocal(v.funcao.nome) && r.tipo === "FIXO" ? pessoas.length : v.quantidade;
+    const quantidade = ehVocal && r.tipo === "FIXO" ? pessoas.length : v.quantidade;
+    // Vocal fica no grupo da regra quando ele toca neste culto; instrumentos são do culto todo.
+    const grupoId = ehVocal && r.grupoId && gruposDoEvento.includes(r.grupoId) ? r.grupoId : null;
     return escolherPessoas(pessoas, ini, Math.min(quantidade, pessoas.length),
       (usuarioId) => !indisponivelEm(periodos, usuarioId, iso))
-      .map((usuarioId) => ({ usuarioId, funcaoId: v.funcaoId }));
+      .map((usuarioId) => ({ usuarioId, funcaoId: v.funcaoId, grupoId }));
   });
 }
 
@@ -81,7 +85,7 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
       });
       if (existe) continue;
 
-      const escalas = montarEscalasAutomaticas(m.vagas, m.regras, data, iso, periodos);
+      const escalas = montarEscalasAutomaticas(m.vagas, m.regras, m.grupos.map((g) => g.grupoId), data, iso, periodos);
       await prisma.evento.create({
         data: {
           igrejaId: ctx.igrejaId, modeloId: m.id, titulo: m.nome, dataHora,
@@ -110,7 +114,7 @@ export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
     orderBy: { dataHora: "asc" },
     include: {
       vagas: { where: { ativa: true }, include: { funcao: true } },
-      escalas: { include: { usuario: { select: { nome: true } } } },
+      escalas: { include: { usuario: { select: { nome: true } }, grupo: { select: { nome: true } } } },
       grupos: { select: { grupoId: true, ordem: true }, orderBy: { ordem: "asc" } },
       musicas: {
         orderBy: { ordem: "asc" },
@@ -147,7 +151,10 @@ async function exigirPodeEscalar(ctx: Contexto, areaId: string, grupoIds: string
   );
 }
 
-export async function atribuir(ctx: Contexto, dados: { eventoId: string; usuarioId: string; funcaoId: string }) {
+export async function atribuir(
+  ctx: Contexto,
+  dados: { eventoId: string; usuarioId: string; funcaoId: string; grupoId?: string | null },
+) {
   const evento = await prisma.evento.findFirst({
     where: { id: dados.eventoId, igrejaId: ctx.igrejaId },
     include: { grupos: true },
@@ -158,7 +165,20 @@ export async function atribuir(ctx: Contexto, dados: { eventoId: string; usuario
     include: { funcao: true },
   });
   if (!vaga) throw new HttpError(400, "Esta função não tem vaga ativa neste culto.");
-  await exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
+
+  // Vocal é do grupo de louvor: exige um grupo selecionado neste culto.
+  // Instrumentos (levitas) e demais funções são do culto todo (grupoId nulo).
+  const vocal = ehFuncaoVocal(vaga.funcao.nome);
+  let grupoId: string | null = null;
+  if (vocal) {
+    if (!dados.grupoId) throw new HttpError(400, "Escolha o grupo de louvor deste vocal.");
+    if (!evento.grupos.some((g) => g.grupoId === dados.grupoId))
+      throw new HttpError(400, "Este grupo de louvor não está selecionado neste culto.");
+    grupoId = dados.grupoId;
+    await exigirPodeEscalar(ctx, vaga.funcao.areaId, [grupoId]);
+  } else {
+    await exigirPodeEscalar(ctx, vaga.funcao.areaId, evento.grupos.map((g) => g.grupoId));
+  }
 
   const usuario = await prisma.usuario.findFirst({ where: { id: dados.usuarioId, igrejaId: ctx.igrejaId } });
   if (!usuario) throw new HttpError(404, "Pessoa não encontrada.");
@@ -166,12 +186,15 @@ export async function atribuir(ctx: Contexto, dados: { eventoId: string; usuario
   if (!(await prisma.usuarioFuncao.findUnique({
     where: { usuarioId_funcaoId: { usuarioId: usuario.id, funcaoId: vaga.funcaoId } },
   }))) throw new HttpError(400, `${usuario.nome} não tem a função ${vaga.funcao.nome} cadastrada.`);
+  if (vocal && grupoId && !(await prisma.grupoMembro.findUnique({
+    where: { grupoId_usuarioId: { grupoId, usuarioId: usuario.id } },
+  }))) throw new HttpError(400, `${usuario.nome} não é membro deste grupo de louvor. Vocal só pode ser escalado no próprio grupo.`);
 
   if (await prisma.escala.findFirst({ where: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId } }))
     throw new HttpError(409, `${usuario.nome} já está escalado nesta função neste culto.`);
 
-  // Vocal é liberado: cada grupo de louvor tem vários vocais, então não há teto.
-  if (!ehFuncaoVocal(vaga.funcao.nome)) {
+  // Vocal por grupo é liberado: cada grupo tem vários vocais, então não há teto por grupo.
+  if (!vocal) {
     const preenchidas = await prisma.escala.count({ where: { eventoId: evento.id, funcaoId: vaga.funcaoId } });
     if (preenchidas >= vaga.quantidade)
       throw new HttpError(400, `A vaga de ${vaga.funcao.nome} já está completa (${vaga.quantidade}).`);
@@ -183,12 +206,12 @@ export async function atribuir(ctx: Contexto, dados: { eventoId: string; usuario
   })) throw new HttpError(400, `${usuario.nome} está indisponível nesta data.`);
 
   const escala = await prisma.escala.create({
-    data: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId },
-    include: { usuario: { select: { nome: true } }, funcao: { select: { nome: true } } },
+    data: { eventoId: evento.id, usuarioId: usuario.id, funcaoId: vaga.funcaoId, grupoId },
+    include: { usuario: { select: { nome: true } }, funcao: { select: { nome: true } }, grupo: { select: { nome: true } } },
   });
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "escala", entidadeId: escala.id, acao: "atribuir",
-    detalhes: { eventoId: evento.id, escaladoId: usuario.id, funcaoId: vaga.funcaoId },
+    detalhes: { eventoId: evento.id, escaladoId: usuario.id, funcaoId: vaga.funcaoId, grupoId },
   });
   return escala;
 }
@@ -331,7 +354,7 @@ export async function criarEventoAvulso(
     inicio: p.dataInicio.toISOString().slice(0, 10),
     fim: p.dataFim.toISOString().slice(0, 10),
   }));
-  const escalas = montarEscalasAutomaticas(modelo.vagas, modelo.regras, dia, dados.data, periodos);
+  const escalas = montarEscalasAutomaticas(modelo.vagas, modelo.regras, modelo.grupos.map((g) => g.grupoId), dia, dados.data, periodos);
   const evento = await prisma.evento.create({
     data: {
       igrejaId: ctx.igrejaId, modeloId: modelo.id, titulo: titulo || modelo.nome, dataHora,
@@ -379,7 +402,10 @@ export async function remover(ctx: Contexto, escalaId: string) {
     include: { evento: { include: { grupos: true } }, funcao: true },
   });
   if (!escala) throw new HttpError(404, "Escala não encontrada.");
-  await exigirPodeEscalar(ctx, escala.funcao.areaId, escala.evento.grupos.map((g) => g.grupoId));
+  const gruposParaPermissao = ehFuncaoVocal(escala.funcao.nome) && escala.grupoId
+    ? [escala.grupoId]
+    : escala.evento.grupos.map((g) => g.grupoId);
+  await exigirPodeEscalar(ctx, escala.funcao.areaId, gruposParaPermissao);
   await prisma.escala.delete({ where: { id: escala.id } });
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "escala", entidadeId: escala.id, acao: "remover" });
   return { id: escala.id };
@@ -616,7 +642,9 @@ export async function listarMinhasEscalas(ctx: Contexto) {
     include: {
       escalas: {
         where: { usuarioId: ctx.id },
-        include: { funcao: { select: { nome: true } }, usuario: { select: { nome: true } } },
+        include: {
+          funcao: { select: { nome: true } }, usuario: { select: { nome: true } }, grupo: { select: { nome: true } },
+        },
       },
       musicas: {
         orderBy: { ordem: "asc" },

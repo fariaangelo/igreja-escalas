@@ -6,7 +6,9 @@ import { normalizarApelido } from "@/server/services/usuario.service";
 
 // Áreas/funções iniciais de uma instalação nova (editáveis depois em Configurações).
 const AREAS_PADRAO: Record<string, string[]> = {
-  Louvor: ["Vocal", "Violão", "Guitarra", "Baixo", "Teclado", "Bateria"],
+  // Vocal é dos grupos de louvor; instrumentos são dos levitas músicos do culto.
+  Louvor: ["Vocal"],
+  Levitas: ["Violão", "Guitarra", "Baixo", "Teclado", "Bateria"],
   Técnica: ["Mesa de som", "Projeção"],
   Transmissão: ["Operador de live"],
 };

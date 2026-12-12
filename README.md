@@ -66,8 +66,11 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   ajustável com −/+ por culto — duplicidade e indisponibilidade), seleção dos **grupos de
   louvor do culto** (2–3 no domingo) com **ordem de apresentação editável** (↑/↓ em cada
   grupo) e **até 3 louvores por grupo** em ordem. **Vocal é liberado**: dá para adicionar
-  vários vocais no mesmo culto (cada grupo tem vários), sem o teto da quantidade da vaga
-  na atribuição manual; em regra FIXA todos os vocais da regra entram na geração. Edição de
+  vários vocais **no seu grupo de louvor** (cada grupo tem vários), sem teto por grupo;
+  instrumentos são dos levitas músicos e ficam nas vagas do culto todo. Quem tem as duas
+  funções pode ser escalado como vocal do grupo e como instrumentista no mesmo culto.
+  Em regra FIXA, todos os vocais da regra entram na geração (no grupo da regra, se houver).
+  Edição de
   **nome/data/horário/modalidade (presencial, online ou ambos)/local/link** de qualquer culto já gerado (mover por feriado mantém
   escala e louvores na nova data, sem o culto voltar na data original ao gerar de novo);
   **Santa Ceia por culto específico** (ex.: último domingo do mês, marcada ao editar aquele
@@ -142,7 +145,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 6. **Cultos-modelo** — dia da semana, horário, ativo/remoto, grupos padrão e vagas por função/quantidade.
 7. **Louvores** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada louvor, o administrador atribui o(s) grupo(s) que o enxergam.
 8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
-9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto** (com ordem de apresentação ↑/↓), escale as pessoas (Vocal liberado para vários), adicione até **3 louvores por grupo** e ajuste nome/data/horário se houver exceção — ex.: feriado movido de dia, culto excluído da programação, culto avulso cadastrado a partir do modelo ou marcação de **Santa Ceia naquele culto específico**.
+9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto** (com ordem de apresentação ↑/↓), escale as pessoas (vocais dentro de cada grupo, sem limite; instrumentos/levitas no culto todo), adicione até **3 louvores por grupo** e ajuste nome/data/horário se houver exceção — ex.: feriado movido de dia, culto excluído da programação, culto avulso cadastrado a partir do modelo ou marcação de **Santa Ceia naquele culto específico**.
 10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
 
 ## Importar louvores do HolyLyrics

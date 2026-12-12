@@ -12,7 +12,10 @@ import {
 const modalidade = z.enum(["PRESENCIAL", "ONLINE", "AMBOS"]);
 const acao = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("gerar") }),
-  z.object({ acao: z.literal("atribuir"), eventoId: z.string(), usuarioId: z.string(), funcaoId: z.string() }),
+  z.object({
+    acao: z.literal("atribuir"), eventoId: z.string(), usuarioId: z.string(), funcaoId: z.string(),
+    grupoId: z.string().optional(),
+  }),
   z.object({ acao: z.literal("remover"), escalaId: z.string() }),
   z.object({
     acao: z.literal("ajustar_vaga"), eventoId: z.string(), funcaoId: z.string(),
@@ -64,7 +67,11 @@ export const GET = rota(async (req: Request) => {
     listarProximas(ctx),
     prisma.usuario.findMany({
       where: { igrejaId: ctx.igrejaId, ativo: true }, orderBy: { nome: "asc" },
-      select: { id: true, nome: true, funcoes: { select: { funcaoId: true } } },
+      select: {
+        id: true, nome: true,
+        funcoes: { select: { funcaoId: true } },
+        gruposMembro: { select: { grupoId: true } },
+      },
     }),
     prisma.grupo.findMany({
       where: { area: { igrejaId: ctx.igrejaId } }, orderBy: { nome: "asc" },

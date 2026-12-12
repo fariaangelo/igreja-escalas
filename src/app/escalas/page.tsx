@@ -7,8 +7,9 @@ import { ehFuncaoVocal } from "@/lib/vocal";
 import { MODALIDADES_CULTO, rotuloModalidadeCulto, classeModalidadeCulto, type ModalidadeCulto } from "@/lib/modalidade";
 
 type Escala = {
-  id: string; usuarioId: string; funcaoId: string; status: string; motivo?: string | null;
+  id: string; usuarioId: string; funcaoId: string; grupoId?: string | null; status: string; motivo?: string | null;
   usuario: { nome: string };
+  grupo?: { nome: string } | null;
 };
 type RepertorioItem = {
   id: string; ordem: number; tomUsado?: string | null; grupoId?: string | null;
@@ -23,7 +24,11 @@ type Evento = {
   musicas?: RepertorioItem[];
   podeRepertorio?: boolean;
 };
-type Usuario = { id: string; nome: string; funcoes: { funcaoId: string }[] };
+type Usuario = {
+  id: string; nome: string;
+  funcoes: { funcaoId: string }[];
+  gruposMembro?: { grupoId: string }[];
+};
 type MusicaDisp = {
   id: string; titulo: string; artista: string | null; tomOriginal: string | null;
   grupos?: { grupoId: string }[];
@@ -140,6 +145,18 @@ export default function Escalas() {
     if (!usuarioId) { setOk(false); setMsg("Escolha uma pessoa para atribuir."); return; }
     if (await enviarAcao({ acao: "atribuir", eventoId: e.id, usuarioId, funcaoId }, "Pessoa escalada."))
       setSelecionado((p) => ({ ...p, [`${e.id}:${funcaoId}`]: "" }));
+  }
+
+  async function atribuirVocal(e: Evento, grupoId: string) {
+    const vagaVocal = e.vagas.find((v) => ehFuncaoVocal(v.funcao.nome));
+    if (!vagaVocal) { setOk(false); setMsg("Este culto não tem vaga de Vocal. Cadastre a função Vocal no culto-modelo."); return; }
+    const chave = `${e.id}:vocal:${grupoId}`;
+    const usuarioId = selecionado[chave];
+    if (!usuarioId) { setOk(false); setMsg("Escolha um vocal deste grupo para adicionar."); return; }
+    if (await enviarAcao(
+      { acao: "atribuir", eventoId: e.id, usuarioId, funcaoId: vagaVocal.funcaoId, grupoId },
+      "Vocal adicionado ao grupo.",
+    )) setSelecionado((p) => ({ ...p, [chave]: "" }));
   }
 
   async function ajustarQtd(e: Evento, funcaoId: string, quantidade: number) {
@@ -286,6 +303,36 @@ export default function Escalas() {
   const periodoTexto = dados?.periodo
     ? `${formatarDiaCurto(dados.periodo.inicio)} a ${formatarDiaCurto(dados.periodo.fim)}`
     : "próximas 4 semanas";
+
+  function linhaEscalaSimples(x: Escala, rotuloEscala: string) {
+    const st = STATUS[x.status] ?? STATUS.PENDENTE;
+    const minha = dados?.euId === x.usuarioId;
+    return (
+      <li key={x.id} className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{x.usuario.nome}</span>
+        <span className={`${selo} ${st.classe}`}>{st.texto}</span>
+        {x.status === "RECUSADO" && x.motivo && <span className="text-sm text-red-700">“{x.motivo}”</span>}
+        {minha && x.status === "PENDENTE" && (
+          <span className="flex gap-1.5">
+            <button className="rounded-md bg-emerald-600 px-2.5 py-1 text-sm font-semibold text-white hover:bg-emerald-700"
+              onClick={() => void responder(x, "CONFIRMADO")}>Confirmar</button>
+            <button className="rounded-md bg-white px-2.5 py-1 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50"
+              onClick={() => void responder(x, "RECUSADO")}>Recusar</button>
+          </span>
+        )}
+        {minha && x.status !== "PENDENTE" && (
+          <button className="text-sm font-semibold text-gray-600 underline"
+            onClick={() => void responder(x, "PENDENTE")}>Refazer resposta</button>
+        )}
+        {podeEscalarEsc && (
+          <button className={`${iconeBtn} text-red-600 hover:bg-red-50`} title="Remover da escala" aria-label={`Remover ${x.usuario.nome} de ${rotuloEscala}`}
+            onClick={() => void remover(x, rotuloEscala)}>
+            <IconeX />
+          </button>
+        )}
+      </li>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
@@ -512,7 +559,10 @@ export default function Escalas() {
             </div>
           )}
           <div className="mt-3 space-y-2.5">
-            {e.vagas.map((v) => {
+            {e.vagas.some((v) => ehFuncaoVocal(v.funcao.nome)) && (
+              <p className="text-sm text-gray-500">Instrumentos (levitas) e demais funções ficam nesta lista; **vocais são escalados dentro de cada grupo**, abaixo.</p>
+            )}
+            {e.vagas.filter((v) => !ehFuncaoVocal(v.funcao.nome)).map((v) => {
               const daFuncao = e.escalas.filter((x) => x.funcaoId === v.funcaoId);
               const vocalLivre = ehFuncaoVocal(v.funcao.nome);
               const completa = !vocalLivre && daFuncao.length >= (v.quantidade ?? 1);
@@ -645,12 +695,23 @@ export default function Escalas() {
               const disponiveis = (musicasDisp ?? []).filter((m) =>
                 (!m.grupos?.length || m.grupos.some((mg) => mg.grupoId === evG.grupoId))
                 && !itens.some((i) => i.musica.id === m.id));
+              const vagaVocal = e.vagas.find((v) => ehFuncaoVocal(v.funcao.nome));
+              const vocaisDoGrupo = vagaVocal
+                ? e.escalas.filter((x) => x.funcaoId === vagaVocal.funcaoId && x.grupoId === evG.grupoId)
+                : [];
+              const candidatosVocal = vagaVocal
+                ? usuariosEscala.filter((u) =>
+                    u.funcoes.some((f) => f.funcaoId === vagaVocal.funcaoId)
+                    && (u.gruposMembro ?? []).some((g) => g.grupoId === evG.grupoId)
+                    && !e.escalas.some((x) => x.usuarioId === u.id && x.funcaoId === vagaVocal.funcaoId))
+                : [];
+              const chaveVocal = `${e.id}:vocal:${evG.grupoId}`;
               return (
                 <div key={evG.grupoId} className="mt-3 rounded-xl border border-gray-200 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="font-bold">
                       <span className={`${selo} mr-1 bg-indigo-100 text-indigo-800`}>{idxGrupo + 1}º</span>
-                      {nomeGrupo} <span className="text-sm font-normal text-gray-500">({itens.length}/3 louvores)</span>
+                      {nomeGrupo} <span className="text-sm font-normal text-gray-500">({itens.length}/3 louvores · {vocaisDoGrupo.length} vocal(is))</span>
                     </h4>
                     {e.podeRepertorio && (e.grupos?.length ?? 0) > 1 && (
                       <span className="flex shrink-0 gap-1">
@@ -671,6 +732,43 @@ export default function Escalas() {
                     Ordem de apresentação: {idxGrupo + 1}º de {e.grupos?.length ?? 0}
                     {e.podeRepertorio && (e.grupos?.length ?? 0) > 1 ? " — use ↑ e ↓ para reordenar." : "."}
                   </p>
+
+                  <div className="mt-3 rounded-lg bg-gray-50 p-3">
+                    <h5 className="text-sm font-bold">
+                      Vocais deste grupo <span className="font-semibold text-indigo-700">(sem limite)</span>
+                    </h5>
+                    {vocaisDoGrupo.length > 0 ? (
+                      <ul className="mt-1.5 space-y-1.5">
+                        {vocaisDoGrupo.map((x) => linhaEscalaSimples(x, vagaVocal?.funcao.nome ?? "Vocal"))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-sm text-gray-500">Nenhum vocal escalado neste grupo ainda.</p>
+                    )}
+                    {podeEscalarEsc && vagaVocal && (
+                      <>
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <select aria-label={`Vocal para ${nomeGrupo}`}
+                            className="min-w-48 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm"
+                            value={selecionado[chaveVocal] ?? ""}
+                            onChange={(ev) => setSelecionado((p) => ({ ...p, [chaveVocal]: ev.target.value }))}>
+                            <option value="">Escolher vocal deste grupo…</option>
+                            {candidatosVocal.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+                          </select>
+                          <button className={botaoSecundario} onClick={() => void atribuirVocal(e, evG.grupoId)}>
+                            {vocaisDoGrupo.length ? "Adicionar outro vocal" : "Adicionar vocal"}
+                          </button>
+                        </div>
+                        {candidatosVocal.length === 0 && (
+                          <p className="mt-1.5 text-sm text-amber-700">
+                            Nenhum membro deste grupo com função Vocal disponível — confira membros do grupo e a função Vocal em Membros/Configurações.
+                          </p>
+                        )}
+                      </>
+                    )}
+                    {podeEscalarEsc && !vagaVocal && (
+                      <p className="mt-1 text-sm text-amber-700">Este culto não tem vaga de Vocal — cadastre a função Vocal no culto-modelo.</p>
+                    )}
+                  </div>
                   {itens.length > 0 ? (
                     <ol className="mt-2 space-y-1.5">
                       {itens.map((item, idx) => linhaRepertorio(e, item, idx, itens.length))}
@@ -700,6 +798,19 @@ export default function Escalas() {
                 </div>
               );
             })}
+
+            {e.vagas.filter((v) => ehFuncaoVocal(v.funcao.nome)).flatMap((v) => e.escalas.filter((x) => x.funcaoId === v.funcaoId && !x.grupoId)).length > 0 && (
+              <div className="mt-3 rounded-xl bg-gray-50 p-3">
+                <h4 className="font-bold text-gray-700">
+                  Vocal sem grupo definido <span className="text-sm font-normal text-gray-500">(atribuídos antes da separação por grupo)</span>
+                </h4>
+                <ul className="mt-1.5 space-y-1.5">
+                  {e.vagas.filter((v) => ehFuncaoVocal(v.funcao.nome)).flatMap((v) => e.escalas.filter((x) => x.funcaoId === v.funcaoId && !x.grupoId))
+                    .map((x) => linhaEscalaSimples(x, "Vocal"))}
+                </ul>
+                <p className="mt-1 text-sm text-gray-500">Se quiser, remova daqui e adicione o vocal dentro do grupo dele acima.</p>
+              </div>
+            )}
 
             {(e.musicas ?? []).some((i) => !i.grupoId) && (
               <div className="mt-3 rounded-xl bg-gray-50 p-3">

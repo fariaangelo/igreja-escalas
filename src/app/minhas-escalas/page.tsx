@@ -5,8 +5,9 @@ import { botaoSecundario, cartao, selo, comBase } from "@/lib/ui";
 import { rotuloModalidadeCulto, classeModalidadeCulto, type ModalidadeCulto } from "@/lib/modalidade";
 
 type MinhaEscala = {
-  id: string; status: string; motivo?: string | null;
+  id: string; status: string; motivo?: string | null; grupoId?: string | null;
   funcao: { nome: string };
+  grupo?: { nome: string } | null;
 };
 type Repertorio = {
   id: string; ordem: number; tomUsado?: string | null; grupoId?: string | null;
@@ -90,7 +91,7 @@ export default function MinhasEscalas() {
               const st = STATUS[x.status] ?? STATUS.PENDENTE;
               return (
                 <span key={x.id} className="inline-flex items-center gap-2 rounded-full bg-gray-50 px-3 py-1.5 ring-1 ring-gray-200">
-                  <strong>{x.funcao.nome}</strong>
+                  <strong>{x.funcao.nome}{x.grupo?.nome ? ` · ${x.grupo.nome}` : ""}</strong>
                   <span className={`${selo} ${st.classe}`}>{st.texto}</span>
                   {x.status === "PENDENTE" && (
                     <>

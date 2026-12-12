@@ -153,6 +153,7 @@ model Grupo {
   area    Area   @relation(fields: [areaId], references: [id])
   membros GrupoMembro[]
   musicas MusicaGrupo[]
+  escalas Escala[]
   eventoMusicas EventoMusica[]
   eventos EventoGrupo[]
   modelos CultoModeloGrupo[]
@@ -385,14 +386,17 @@ model Escala {
   eventoId  String       @map("evento_id")
   usuarioId String       @map("usuario_id")
   funcaoId  String       @map("funcao_id")
+  grupoId   String?      @map("grupo_id") // só para Vocal/Cantor: grupo de louvor do vocal neste culto
   status    StatusEscala @default(PENDENTE)
   motivo    String?
   criadaEm  DateTime     @default(now()) @map("criada_em")
   evento    Evento       @relation(fields: [eventoId], references: [id], onDelete: Cascade)
   usuario   Usuario      @relation(fields: [usuarioId], references: [id])
   funcao    Funcao       @relation(fields: [funcaoId], references: [id])
+  grupo     Grupo?       @relation(fields: [grupoId], references: [id], onDelete: SetNull)
   @@unique([eventoId, usuarioId, funcaoId])
   @@index([usuarioId])
+  @@index([eventoId, grupoId])
   @@map("escalas")
 }
 

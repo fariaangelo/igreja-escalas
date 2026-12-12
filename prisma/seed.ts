@@ -23,8 +23,8 @@ async function main() {
   });
 
   // Áreas
-  const area = {} as Record<"louvor" | "tecnica" | "transmissao", string>;
-  for (const [k, nome] of [["louvor", "Louvor"], ["tecnica", "Técnica"], ["transmissao", "Transmissão"]] as const) {
+  const area = {} as Record<"louvor" | "levitas" | "tecnica" | "transmissao", string>;
+  for (const [k, nome] of [["louvor", "Louvor"], ["levitas", "Levitas"], ["tecnica", "Técnica"], ["transmissao", "Transmissão"]] as const) {
     const a = await prisma.area.upsert({
       where: { igrejaId_nome: { igrejaId: igreja.id, nome } },
       update: {}, create: { igrejaId: igreja.id, nome },
@@ -34,7 +34,8 @@ async function main() {
 
   // Funções
   const defFuncoes: Record<string, string[]> = {
-    louvor: ["Vocal", "Violão", "Guitarra", "Baixo", "Teclado", "Bateria"],
+    louvor: ["Vocal"],
+    levitas: ["Violão", "Guitarra", "Baixo", "Teclado", "Bateria"],
     tecnica: ["Mesa de som", "Projeção"],
     transmissao: ["Operador de live"],
   };
