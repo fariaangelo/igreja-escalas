@@ -9,6 +9,7 @@ import { normalizarApelido } from "@/server/services/usuario.service";
 import { rejeitarSeVazada } from "@/server/auth/password";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
 import { exigirEmailReal } from "@/server/auth/email";
+import { enviarConfirmacao } from "@/server/services/confirmacao-email.service";
 
 // Convite por link (WhatsApp/e-mail): quem se cadastra entra sempre como MEMBRO.
 // Promover a pastor/admin/líder e atribuir funções/grupos é depois, pelo administrador em Membros.
@@ -78,10 +79,12 @@ export async function aceitarConvite(token: string, d: { nome: string; apelido?:
         telefone: d.telefone?.replace(/\D/g, "") || null,
         senhaHash,
         papelGlobal: c.papelGlobal,
-        emailVerificado: true, // o convite chegou ao e-mail dele
+        // O link pode ter sido enviado por WhatsApp; a confirmação no e-mail prova que ele existe.
+        emailVerificado: false,
       },
     });
   });
   await registrarAuditoria({ usuarioId: usuario.id, entidade: "usuario", entidadeId: usuario.id, acao: "criado_por_convite" });
-  return usuario;
+  const confirmacaoEnviada = await enviarConfirmacao(usuario);
+  return { usuario, confirmacaoEnviada };
 }

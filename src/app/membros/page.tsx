@@ -9,6 +9,7 @@ import { IconeLapiz, IconeX } from "@/lib/icones";
 type Usuario = {
   id: string; nome: string; email: string; apelido?: string | null; telefone: string | null;
   papelGlobal: string; ativo: boolean; deveTrocarSenha: boolean; ultimoLogin: string | null;
+  emailVerificado?: boolean;
   funcoes?: { funcaoId: string }[];
   gruposMembro?: { grupoId: string; papel: string }[];
 };
@@ -85,7 +86,13 @@ export default function Membros() {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível cadastrar.");
-      salvarMsg(`Membro "${j.nome}" cadastrado. Entregue a senha a ele (ele pode trocá-la depois em “Esqueci minha senha”).`);
+      salvarMsg(
+        `Membro "${j.nome}" cadastrado. ` +
+        (j.confirmacaoEnviada === false
+          ? "Não foi possível enviar o e-mail de confirmação agora — use “Reenviar confirmação” na lista. "
+          : "Enviamos um link para ele(a) confirmar o e-mail. ") +
+        "Entregue a senha a ele(a) (pode trocá-la depois em “Esqueci minha senha”).",
+      );
       setNovo({ nome: "", email: "", apelido: "", telefone: "", senha: "", senha2: "", papelGlobal: "MEMBRO" });
       await carregar();
     } finally { setEnviando(false); }
@@ -113,7 +120,7 @@ export default function Membros() {
       const r = await postJson("/api/convites/aberto", { dias: diasGrupo });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível gerar o link.");
-      salvarMsg("Link para o grupo criado. Pode enviar no WhatsApp — cada pessoa cria a própria conta enquanto ele valer (sempre entra como membro).");
+      salvarMsg("Link para o grupo criado (compartilhável, não individual). Pode enviar no WhatsApp — cada pessoa cria a própria conta enquanto ele valer (sempre entra como membro).");
       setLinkGrupo(j.link ?? "");
       await carregarConvitesAbertos();
     } finally { setEnviando(false); }
@@ -140,7 +147,11 @@ export default function Membros() {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível salvar.");
-    salvarMsg("Membro atualizado.");
+    salvarMsg(j.emailVerificado === false
+      ? (j.confirmacaoEnviada === false
+        ? "Membro atualizado, mas o e-mail de confirmação não saiu agora. Use “Reenviar confirmação” na lista."
+        : "Membro atualizado. Enviamos a confirmação para o novo e-mail.")
+      : "Membro atualizado.");
     setEditando(undefined);
     await carregar();
   }
@@ -164,11 +175,29 @@ export default function Membros() {
     await carregar();
   }
 
+  async function reenviarConfirmacao(u: Usuario) {
+    const r = await postJson(`/api/usuarios/${u.id}/reenviar-confirmacao`, {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível reenviar.");
+    salvarMsg(j.enviado === false
+      ? `Não foi possível enviar para ${u.email} agora. Confira o SMTP ou confirme manualmente.`
+      : `Confirmação reenviada para ${u.email}.`);
+  }
+
+  async function confirmarEmailManual(u: Usuario) {
+    if (!window.confirm(`Confirmar manualmente o e-mail de ${u.nome} (${u.email})?\n\nSó faça isso se tiver certeza de que o endereço é real e pertence à pessoa.`)) return;
+    const r = await postJson(`/api/usuarios/${u.id}/confirmar-email`, {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return falhar(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível confirmar.");
+    salvarMsg(`E-mail de ${u.nome} confirmado manualmente.`);
+    await carregar();
+  }
+
   const mensagemConvite = linkConvite ? `Olá! Você foi convidado(a) para o aplicativo Louvor & Escalas da nossa igreja.
 
 Nele você poderá ver suas escalas nos cultos, confirmar presença e ensaiar os louvores de cada culto pelo celular.
 
-Para criar sua conta (leva 1 minutinho), abra este link — é individual e vale por 7 dias:
+Para criar sua conta (leva 1 minutinho), abra este link individual (só para você) — ele vale por 7 dias:
 ${linkConvite}
 
 Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a administração ajusta suas funções e grupos. Deus abençoe!` : "";
@@ -177,7 +206,7 @@ Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a adm
 
 Nele você vê suas escalas nos cultos, confirma presença e ensaia os louvores de cada culto pelo celular.
 
-O link é para o grupo: cada pessoa cria a própria conta por ele. Para entrar, abra:
+O link é para o grupo (pode compartilhar com todos): cada pessoa cria a própria conta por ele. Para entrar, abra:
 ${linkGrupo}
 
 Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajusta as funções e grupos. Deus abençoe!` : "";
@@ -490,6 +519,17 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
                             {!u.ativo && <span className={`${selo} ml-1 bg-red-100 text-red-800`}>inativo</span>}
                           </p>
                           <p className="truncate text-sm text-gray-500">{meta}</p>
+                          {!u.emailVerificado && (
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-semibold text-amber-700">e-mail não confirmado</span>
+                              <button className="font-semibold text-indigo-700 underline" onClick={() => void reenviarConfirmacao(u)}>
+                                Reenviar confirmação
+                              </button>
+                              <button className="font-semibold text-gray-600 underline" onClick={() => void confirmarEmailManual(u)}>
+                                Confirmar manualmente
+                              </button>
+                            </div>
+                          )}
                         </div>
                         <div className="flex shrink-0 gap-1.5">
                           <button className={iconeBtn} title="Editar" aria-label={`Editar ${u.nome}`}

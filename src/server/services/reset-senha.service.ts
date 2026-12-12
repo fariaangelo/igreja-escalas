@@ -36,7 +36,7 @@ export async function redefinirSenha(token: string, senha: string): Promise<void
   await prisma.$transaction(async (tx) => {
     const marcado = await tx.resetSenha.updateMany({ where: { id: r.id, usadoEm: null }, data: { usadoEm: new Date() } });
     if (marcado.count !== 1) throw new HttpError(410, "Link inválido ou expirado. Peça um novo.");
-    await tx.usuario.update({ where: { id: r.usuarioId }, data: { senhaHash } });
+    await tx.usuario.update({ where: { id: r.usuarioId }, data: { senhaHash, emailVerificado: true } });
     // Troca de senha derruba todas as sessões abertas.
     await tx.refreshToken.updateMany({ where: { usuarioId: r.usuarioId, revogadoEm: null }, data: { revogadoEm: new Date() } });
   });

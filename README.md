@@ -40,7 +40,7 @@ no `.env` (obrigatória — o seed falha sem ela). **Nunca use o seed em produç
 | **Líder de louvor** | Louvores (criar/editar, sem importar em lote), funções das áreas de louvor, regras e escalas/repertório dos cultos com grupos de louvor, indisponibilidade dos membros dos grupos |
 | **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera; cadastra/edita músicas |
 | **Coordenador de área** | Escala e funções da sua área |
-| **Membro** | Vê suas escalas e louvores (Minhas escalas), confirma/recusa a própria escala, lança as próprias indisponibilidades, edita o próprio perfil |
+| **Membro** | Vê suas escalas e louvores (Minhas escalas), confirma/recusa a própria escala, lança as próprias indisponibilidades, edita o próprio perfil e pode excluir a própria conta |
 
 Quem entra por convite (individual ou link de grupo) vira sempre **membro**; promover a
 pastor/admin/líder e atribuir funções/grupos é feito depois pelo administrador em
@@ -96,6 +96,18 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   Quem se cadastra entra como **membro**; funções, grupos e papel (pastor/líder/admin) são
   ajustados depois pelo administrador na lista de membros. O e-mail é obrigatório e precisa
   ser real — é o login e o caminho de recuperação de senha.
+- **Confirmação de e-mail** — todo cadastro novo (direto, convite individual ou link de
+  grupo) nasce com **e-mail não confirmado** e o login fica bloqueado até a pessoa abrir o
+  link enviado por SMTP (válido por 2 dias, uso único; um novo pedido invalida o anterior).
+  A tela de login oferece **reenviar a confirmação**; em **Membros** o administrador também
+  pode reenviar ou **confirmar manualmente** (fallback quando o SMTP não está configurado).
+  Ao trocar o e-mail no perfil, a confirmação é exigida de novo. Contas antigas foram
+  marcadas como confirmadas pela migration para não perderem o acesso. O primeiro
+  administrador criado em `/setup` já nasce confirmado.
+- **Exclusão da própria conta** — em **Meu perfil**, o membro pode excluir a própria conta
+  informando a senha atual. A exclusão é bloqueada se a pessoa estiver em escalas/regras de
+  rodízio ou se for o último administrador ativo; nesses casos, a administração precisa
+  ajustar os vínculos antes. O administrador também exclui contas em **Membros**.
 - **Logomarca** — o upload (PNG reduzido no navegador, guardado na coluna `igrejas.logo`)
   exige a migration `20261211130000_logo_igreja`; sem ela o topo exibia só o nome, sem erro
   visível na tela (o erro fica no log do servidor).

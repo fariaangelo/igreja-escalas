@@ -74,6 +74,16 @@ export async function login(identificadorBruto: string, senha: string, ip: strin
     throw new HttpError(401, "E-mail, apelido/telefone ou senha incorretos.");
   }
 
+  // A conta só é liberada depois que a pessoa confirma o e-mail (prova que ele existe).
+  if (!u.emailVerificado) {
+    limitePorConta.limpar(chave);
+    throw new HttpError(
+      403,
+      "Confirme seu e-mail para entrar. Enviamos um link de confirmação no cadastro — abra-o ou peça para reenviar.",
+      "EMAIL_NAO_CONFIRMADO",
+    );
+  }
+
   // Gestor com MFA ativo: senha confere, mas a sessão só sai após o código.
   if (u.totpAtivo && u.totpSecretEnc) {
     const usuario: UsuarioSessao = {

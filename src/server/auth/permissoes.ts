@@ -15,6 +15,7 @@ export interface Contexto {
   papelGlobal: PapelGlobal;
   deveTrocarSenha?: boolean; // true após senha temporária do admin: só troca a senha até trocar
   totpAtivo?: boolean;
+  emailVerificado?: boolean; // false: login bloqueado até confirmar o link enviado por e-mail
   grupos: Record<string, PapelGrupo>; // grupoId -> papel
   areas: Record<string, PapelArea>; // areaId -> papel
 }

@@ -27,4 +27,5 @@ export const aceitarConviteSchema = z.object({
 });
 export const aceitarConviteAbertoSchema = aceitarConviteSchema.extend({ email: emailConta });
 export const esqueciSenhaSchema = z.object({ email });
+export const reenviarConfirmacaoSchema = z.object({ email });
 export const redefinirSenhaSchema = z.object({ token: z.string().min(10).max(200), senha: z.string().min(1).max(128) });

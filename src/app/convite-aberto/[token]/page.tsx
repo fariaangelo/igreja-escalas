@@ -4,9 +4,10 @@ import { useParams } from "next/navigation";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
 import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
-import { campo, rotulo, botao, comBase } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, comBase } from "@/lib/ui";
 
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
+const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
 
 // Convite aberto: um único link para o grupo. Cada pessoa cria a própria conta.
 export default function ConviteAberto() {
@@ -20,6 +21,8 @@ export default function ConviteAberto() {
   const [telefone, setTelefone] = useState("");
   const [senha, setSenha] = useState("");
   const [senha2, setSenha2] = useState("");
+  const [criado, setCriado] = useState<{ email: string; enviada: boolean } | null>(null);
+  const [msgReenvio, setMsgReenvio] = useState("");
 
   useEffect(() => {
     fetchApi(`/api/convites/aberto/${token}`).then(async (r) => {
@@ -40,13 +43,24 @@ export default function ConviteAberto() {
       nome: nome.trim(), email: email.trim(), apelido: apelido.trim() || undefined,
       telefone: telefone || undefined, senha,
     });
-    if (r.ok) window.location.href = comBase("/");
-    else {
+    if (r.ok) {
+      const j = await r.json().catch(() => ({}));
+      setCriado({ email: j.usuario?.email ?? email, enviada: j.confirmacaoEnviada !== false });
+    } else {
       const j = await r.json().catch(() => ({}));
       setErro(j.erro === "Dados inválidos"
         ? (Object.values(j.detalhes ?? {}).flat().join(". ") || "Confira nome, e-mail e senha.")
         : (j.erro ?? "Não foi possível criar a conta."));
     }
+  }
+
+  async function reenviar() {
+    const alvo = criado?.email ?? email;
+    if (!alvo) return;
+    setMsgReenvio("");
+    const r = await postJson("/api/auth/confirmar-email/reenviar", { email: alvo });
+    const j = await r.json().catch(() => ({}));
+    setMsgReenvio(r.ok ? j.mensagem : (j.erro ?? "Não foi possível reenviar agora."));
   }
 
   const validade = expiraEm
@@ -55,7 +69,28 @@ export default function ConviteAberto() {
 
   return (
     <main className="mx-auto w-full max-w-md space-y-4 p-5 sm:p-6">
-      <h1 className="text-xl font-bold">Criar minha conta</h1>
+      <h1 className="text-xl font-bold">{criado ? "Confirme seu e-mail" : "Criar minha conta"}</h1>
+
+      {criado ? (
+        <>
+          <p className={avisoOk}>Conta criada! Falta só confirmar seu e-mail para entrar.</p>
+          <p>
+            {criado.enviada
+              ? <>Enviamos um link de confirmação para <strong>{criado.email}</strong>. Abra o e-mail e clique no link.</>
+              : <>O envio automático não saiu agora. Peça ao administrador para reenviar ou confirmar seu e-mail manualmente.</>}
+          </p>
+          <p className="text-sm text-gray-600">
+            O link vale por 2 dias. Se não achar a mensagem, confira a caixa de spam ou reenvie abaixo.
+            Depois de confirmar, é só entrar com o e-mail e a senha que você acabou de criar.
+          </p>
+          {msgReenvio && <p className="text-sm font-semibold text-gray-700">{msgReenvio}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button className={botaoSecundario} onClick={() => void reenviar()}>Reenviar confirmação</button>
+            <a className={botao} href={comBase("/login")}>Ir para o login</a>
+          </div>
+        </>
+      ) : (
+        <>
       {!igrejaNome && erro && <p role="alert" className={avisoErro}>{erro}</p>}
       {igrejaNome && (
         <>
@@ -105,7 +140,12 @@ export default function ConviteAberto() {
               onKeyDown={(e) => e.key === "Enter" && void criar()} />
           </div>
           {erro && <p role="alert" className={avisoErro}>{erro}</p>}
-          <button onClick={() => void criar()} className={`${botao} w-full py-3 text-base`}>Criar conta e entrar</button>
+          <button onClick={() => void criar()} className={`${botao} w-full py-3 text-base`}>Criar conta</button>
+          <p className="text-sm text-gray-600">
+            Depois de criar a conta, você recebe um e-mail para confirmar que ele existe. Só então o acesso é liberado.
+          </p>
+        </>
+      )}
         </>
       )}
     </main>

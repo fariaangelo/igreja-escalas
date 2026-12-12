@@ -39,8 +39,9 @@ export function descifrarSegredo(enc: string | null | undefined): string | undef
 
 // Ordem de configuração do envio: tela de Configurações (banco, por igreja)
 // primeiro; variáveis SMTP_* do ambiente como reserva. Sem SMTP dos dois lados,
-// o e-mail é apenas impresso no log (útil em desenvolvimento).
-export async function enviarEmail(m: Email, igrejaId?: string): Promise<void> {
+// o e-mail é apenas impresso no log (útil em desenvolvimento) e o retorno
+// informa `simulado: true` para quem precisa saber se a mensagem realmente saiu.
+export async function enviarEmail(m: Email, igrejaId?: string): Promise<{ simulado: boolean }> {
   const e = env();
   let host: string | undefined, port = 587, secure = false;
   let user: string | undefined, pass: string | undefined, from: string | undefined;
@@ -63,11 +64,12 @@ export async function enviarEmail(m: Email, igrejaId?: string): Promise<void> {
 
   if (!host) {
     console.log(`\n[e-mail simulado] para: ${m.to}\nassunto: ${m.subject}\n${m.text}\n`);
-    return;
+    return { simulado: true };
   }
   const transporte = nodemailer.createTransport({
     host, port, secure, requireTLS: !secure,
     auth: user ? { user, pass } : undefined,
   });
   await transporte.sendMail({ from, ...m });
+  return { simulado: false };
 }

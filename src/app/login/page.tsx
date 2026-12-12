@@ -1,23 +1,34 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
 import { campo, rotulo, botao, comBase } from "@/lib/ui";
 
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
 const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
+const avisoAten = "rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 font-semibold text-amber-900";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [msg, setMsg] = useState("");
+  const [msgReenvio, setMsgReenvio] = useState("");
+  const [precisaConfirmar, setPrecisaConfirmar] = useState(false);
+  const [emailReenvio, setEmailReenvio] = useState("");
   const [etapa, setEtapa] = useState<"senha" | "mfa">("senha");
   const [mfaToken, setMfaToken] = useState("");
   const [codigoMfa, setCodigoMfa] = useState("");
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("contaExcluida"))
+      setMsg("Sua conta foi excluída. Se quiser voltar, peça um novo convite à administração.");
+  }, []);
+
   async function entrar() {
     setErro("");
+    setMsgReenvio("");
+    setPrecisaConfirmar(false);
     const r = await postJson("/api/auth/login", { identificador: email.trim(), senha });
     if (r.ok) {
       const j = await r.json().catch(() => ({}));
@@ -28,7 +39,22 @@ export default function Login() {
         return;
       }
       window.location.href = comBase(j.usuario?.deveTrocarSenha ? "/trocar-senha" : "/");
-    } else setErro((await r.json()).erro ?? "Não foi possível entrar.");
+    } else {
+      const j = await r.json().catch(() => ({}));
+      setErro(j.erro ?? "Não foi possível entrar.");
+      if (j.codigo === "EMAIL_NAO_CONFIRMADO") {
+        setPrecisaConfirmar(true);
+        setEmailReenvio(email.includes("@") ? email.trim() : "");
+      }
+    }
+  }
+
+  async function reenviarConfirmacao() {
+    setMsgReenvio("");
+    if (!emailReenvio.includes("@")) return setMsgReenvio("Informe o e-mail da conta para reenviar.");
+    const r = await postJson("/api/auth/confirmar-email/reenviar", { email: emailReenvio.trim() });
+    const j = await r.json().catch(() => ({}));
+    setMsgReenvio(r.ok ? j.mensagem : (j.erro ?? "Não foi possível reenviar agora."));
   }
 
   async function verificarMfa() {
@@ -52,6 +78,19 @@ export default function Login() {
       <h1 className="text-xl font-bold">Entrar</h1>
       {erro && <p role="alert" className={avisoErro}>{erro}</p>}
       {msg && <p role="status" className={avisoOk}>{msg}</p>}
+
+      {precisaConfirmar && (
+        <div className={`${avisoAten} space-y-2`}>
+          <p>Confirme seu e-mail para liberar o acesso. Se o link não chegou, reenvie abaixo.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input className={campo} type="email" autoComplete="email" placeholder="voce@igreja.com.br"
+              aria-label="E-mail para reenviar a confirmação"
+              value={emailReenvio} onChange={(e) => setEmailReenvio(e.target.value)} />
+            <button className={botao} onClick={() => void reenviarConfirmacao()}>Reenviar link</button>
+          </div>
+          {msgReenvio && <p className="text-sm font-semibold">{msgReenvio}</p>}
+        </div>
+      )}
 
       {etapa === "senha" ? (
         <>

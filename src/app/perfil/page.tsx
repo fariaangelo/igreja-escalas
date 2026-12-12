@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import SenhaInput from "@/lib/SenhaInput";
 import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
-import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, rotuloPapel, ehGestorPapel } from "@/lib/ui";
+import { campo, rotulo, botao, botaoSecundario, botaoPerigo, cartao, tituloSecao, selo, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
 
 type Usuario = {
   id: string; nome: string; email: string; apelido: string | null; telefone: string | null;
-  papelGlobal: string; deveTrocarSenha?: boolean; totpAtivo?: boolean;
+  papelGlobal: string; deveTrocarSenha?: boolean; totpAtivo?: boolean; emailVerificado?: boolean;
 };
 type Form = { nome: string; email: string; apelido: string; telefone: string };
 
@@ -29,10 +29,12 @@ export default function Perfil() {
   const [codigosRecuperacao, setCodigosRecuperacao] = useState<string[] | null>(null);
   const [senhaDesativar, setSenhaDesativar] = useState("");
   const [codigoDesativar, setCodigoDesativar] = useState("");
+  const [senhaExcluir, setSenhaExcluir] = useState("");
+  const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
     fetchApi("/api/auth/me").then(async (r) => {
-      if (r.status === 401) return void (window.location.href = "/login");
+      if (r.status === 401) return void (window.location.href = comBase("/login"));
       const j = await r.json().catch(() => ({}));
       const u = j.usuario as Usuario | undefined;
       if (!u) return;
@@ -62,8 +64,32 @@ export default function Perfil() {
       }
       setUsuario(j.usuario);
       setForm({ nome: j.usuario.nome, email: j.usuario.email, apelido: j.usuario.apelido ?? "", telefone: j.usuario.telefone ?? "" });
-      setOk(true); setMsg("Dados atualizados.");
+      setOk(true);
+      if (j.usuario.emailVerificado === false)
+        setMsg(j.usuario.confirmacaoEnviada === false
+          ? "Dados atualizados, mas não foi possível enviar a confirmação agora. Peça ao administrador para reenviar."
+          : "Dados atualizados. Enviamos um link de confirmação para o novo e-mail — confirme antes de sair da conta.");
+      else setMsg("Dados atualizados.");
     } finally { setSalvando(false); }
+  }
+
+  async function excluirConta() {
+    if (!window.confirm("Excluir permanentemente a sua conta?\n\nO acesso, as funções e os grupos serão removidos. Não dá para desfazer. Se você estiver em escalas ou regras, a exclusão é bloqueada.")) return;
+    if (!senhaExcluir) { setOk(false); setMsg("Digite sua senha atual para excluir a conta."); return; }
+    setExcluindo(true);
+    try {
+      const r = await fetchApi("/api/auth/perfil", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senha: senhaExcluir }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setOk(false);
+        setMsg(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível excluir a conta.");
+        return;
+      }
+      window.location.href = `${comBase("/login")}?contaExcluida=1`;
+    } finally { setExcluindo(false); }
   }
 
   async function trocarSenha() {
@@ -129,9 +155,12 @@ export default function Perfil() {
               {rotuloPapel(usuario.papelGlobal)}
             </span>
           )}
+          {usuario && usuario.emailVerificado === false && (
+            <span className={`${selo} bg-amber-100 text-amber-800`}>e-mail não confirmado</span>
+          )}
         </div>
         {campoTexto("nome", "Nome completo", "Seu nome")}
-        {campoTexto("email", "E-mail (obrigatório, login)", "voce@igreja.com.br", "É por ele que você recupera a senha. E-mails de exemplo/teste não são aceitos.")}
+        {campoTexto("email", "E-mail (obrigatório, login)", "voce@igreja.com.br", "É por ele que você recupera a senha. Ao trocar, enviaremos um link de confirmação — o novo e-mail precisa ser real.")}
         {campoTexto("apelido", "Apelido (login)", "@seu.apelido", "3 a 30 letras, números, ponto, hífen ou underline. Sem espaços.")}
         {campoTexto("telefone", "Telefone (login)", "(11) 99999-0000", "Com DDD. Pode ser usado para entrar no app.")}
         <button className={botao} disabled={salvando || !usuario} onClick={() => void salvarDados()}>
@@ -225,6 +254,24 @@ export default function Perfil() {
               <button className={botaoSecundario} onClick={() => void desativarMfa()}>Desativar verificação em duas etapas</button>
             </div>
           )}
+        </section>
+      )}
+
+      {usuario && (
+        <section className={`${cartao} space-y-3 border-red-200`}>
+          <h2 className="text-lg font-bold text-red-800">Excluir minha conta</h2>
+          <p className="text-sm text-gray-600">
+            Remove permanentemente seu acesso, suas funções e seus grupos. Se você estiver em escalas ou regras
+            de rodízio, peça ao administrador para remover esses vínculos antes. Esta ação não pode ser desfeita.
+          </p>
+          <div>
+            <label className={rotulo} htmlFor="perfil-senha-excluir">Confirme sua senha atual</label>
+            <SenhaInput id="perfil-senha-excluir" autoComplete="current-password" placeholder="Sua senha"
+              value={senhaExcluir} onChange={(e) => setSenhaExcluir(e.target.value)} />
+          </div>
+          <button className={botaoPerigo} disabled={excluindo} onClick={() => void excluirConta()}>
+            {excluindo ? "Excluindo…" : "Excluir permanentemente minha conta"}
+          </button>
         </section>
       )}
     </main>

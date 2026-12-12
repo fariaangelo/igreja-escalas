@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { exigir, podeAdministrar, type Contexto } from "@/server/auth/permissoes";
-import { gerarSenhaTemporaria, hashSenha, rejeitarSeVazada, validarSenha } from "@/server/auth/password";
+import { gerarSenhaTemporaria, hashSenha, rejeitarSeVazada, validarSenha, verificarSenha } from "@/server/auth/password";
 import { exigirEmailReal } from "@/server/auth/email";
 import { emailDeTeste, MENSAGEM_EMAIL_REAL } from "@/lib/email";
+import { enviarConfirmacao } from "@/server/services/confirmacao-email.service";
 
 const nome = z.string().trim().min(2, "Informe o nome").max(120);
 const email = z.string().trim().toLowerCase().email("Informe um e-mail válido").max(200);
@@ -101,15 +102,18 @@ export async function criarUsuario(ctx: Contexto, dados: unknown) {
       igrejaId: ctx.igrejaId, nome: d.nome, email: d.email, apelido,
       telefone: tel, papelGlobal: d.papelGlobal,
       senhaHash: await hashSenha(d.senha),
-      emailVerificado: true, // cadastrado presencialmente pelo administrador
+      emailVerificado: false, // confirmação por e-mail prova que o endereço existe
     },
-    select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true },
+    select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true, emailVerificado: true },
   });
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "criar_direto",
     detalhes: { email: d.email, papelGlobal: d.papelGlobal },
   });
-  return usuario;
+  const confirmacaoEnviada = await enviarConfirmacao({
+    id: usuario.id, nome: usuario.nome, email: usuario.email, igrejaId: ctx.igrejaId,
+  });
+  return { ...usuario, confirmacaoEnviada };
 }
 
 export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown) {
@@ -131,9 +135,10 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
   }
 
   // Identificadores de login (e-mail/apelido/telefone únicos quando presentes).
-  if (d.email !== undefined && d.email !== alvo.email) {
-    exigirEmailReal(d.email);
-    await assertEmailLivre(d.email, alvo.id);
+  const emailMudou = d.email !== undefined && d.email !== alvo.email;
+  if (emailMudou) {
+    exigirEmailReal(d.email!);
+    await assertEmailLivre(d.email!, alvo.id);
   }
   const apelidoNovo = d.apelido !== undefined ? normalizarApelido(d.apelido) : undefined;
   if (apelidoNovo !== undefined) await assertApelidoLivre(ctx.igrejaId, apelidoNovo, alvo.id);
@@ -155,13 +160,13 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
       where: { id: alvo.id },
       data: {
         ...(d.nome !== undefined ? { nome: d.nome } : {}),
-        ...(d.email !== undefined ? { email: d.email, ...(d.email !== alvo.email ? { emailVerificado: false } : {}) } : {}),
+        ...(d.email !== undefined ? { email: d.email, ...(emailMudou ? { emailVerificado: false } : {}) } : {}),
         ...(apelidoNovo !== undefined ? { apelido: apelidoNovo } : {}),
         ...(telefoneNovo !== undefined ? { telefone: telefoneNovo } : {}),
         ...(d.papelGlobal !== undefined ? { papelGlobal: d.papelGlobal } : {}),
         ...(d.ativo !== undefined ? { ativo: d.ativo } : {}),
       },
-      select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true, deveTrocarSenha: true },
+      select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true, emailVerificado: true, deveTrocarSenha: true },
     });
     if (funcaoIds !== undefined) {
       await tx.usuarioFuncao.deleteMany({ where: { usuarioId: alvo.id } });
@@ -185,6 +190,12 @@ export async function atualizarUsuario(ctx: Contexto, id: string, dados: unknown
     usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "atualizar",
     detalhes: { papelGlobal: usuario.papelGlobal, ativo: usuario.ativo },
   });
+  if (emailMudou && usuario.emailVerificado === false) {
+    const enviado = await enviarConfirmacao({
+      id: usuario.id, nome: usuario.nome, email: usuario.email, igrejaId: alvo.igrejaId,
+    });
+    return { ...usuario, confirmacaoEnviada: enviado };
+  }
   return usuario;
 }
 
@@ -193,9 +204,10 @@ export async function atualizarMeuPerfil(ctx: Contexto, dados: unknown) {
   const d = meuPerfilSchema.parse(dados);
   const alvo = await prisma.usuario.findFirst({ where: { id: ctx.id, igrejaId: ctx.igrejaId } });
   if (!alvo) throw new HttpError(404, "Usuário não encontrado.");
-  if (d.email !== undefined && d.email !== alvo.email) {
-    exigirEmailReal(d.email);
-    await assertEmailLivre(d.email, alvo.id);
+  const emailMudou = d.email !== undefined && d.email !== alvo.email;
+  if (emailMudou) {
+    exigirEmailReal(d.email!);
+    await assertEmailLivre(d.email!, alvo.id);
   }
   const apelidoNovo = d.apelido !== undefined ? normalizarApelido(d.apelido) : undefined;
   if (apelidoNovo !== undefined) await assertApelidoLivre(ctx.igrejaId, apelidoNovo, alvo.id);
@@ -206,16 +218,25 @@ export async function atualizarMeuPerfil(ctx: Contexto, dados: unknown) {
     where: { id: alvo.id },
     data: {
       ...(d.nome !== undefined ? { nome: d.nome } : {}),
-      ...(d.email !== undefined ? { email: d.email, ...(d.email !== alvo.email ? { emailVerificado: false } : {}) } : {}),
+      ...(d.email !== undefined ? { email: d.email, ...(emailMudou ? { emailVerificado: false } : {}) } : {}),
       ...(apelidoNovo !== undefined ? { apelido: apelidoNovo } : {}),
       ...(telefoneNovo !== undefined ? { telefone: telefoneNovo } : {}),
     },
-    select: { id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true, ativo: true, deveTrocarSenha: true },
+    select: {
+      id: true, nome: true, email: true, apelido: true, telefone: true, papelGlobal: true,
+      ativo: true, deveTrocarSenha: true, emailVerificado: true,
+    },
   });
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "usuario", entidadeId: usuario.id, acao: "atualizar_perfil",
     detalhes: { campos: Object.keys(d) },
   });
+  if (emailMudou) {
+    const confirmacaoEnviada = await enviarConfirmacao({
+      id: usuario.id, nome: usuario.nome, email: usuario.email, igrejaId: alvo.igrejaId,
+    });
+    return { ...usuario, confirmacaoEnviada };
+  }
   return usuario;
 }
 
@@ -243,6 +264,34 @@ export async function excluirUsuario(ctx: Contexto, id: string) {
   await prisma.usuario.delete({ where: { id: alvo.id } });
   await registrarAuditoria({
     usuarioId: ctx.id, entidade: "usuario", entidadeId: alvo.id, acao: "excluir",
+    detalhes: { email: alvo.email, papelGlobal: alvo.papelGlobal },
+  });
+  return { id: alvo.id };
+}
+
+// Exclusão da própria conta: pede a senha atual, bloqueia se a pessoa estiver em
+// escalas/regras e impede que o último administrador ativo saia sozinho.
+export async function excluirMinhaConta(ctx: Contexto, senha: string) {
+  const alvo = await prisma.usuario.findUnique({ where: { id: ctx.id } });
+  if (!alvo) throw new HttpError(404, "Usuário não encontrado.");
+  if (!alvo.senhaHash || !(await verificarSenha(alvo.senhaHash, senha)))
+    throw new HttpError(401, "Senha incorreta.");
+  if (alvo.papelGlobal === "ADMIN" && alvo.ativo) {
+    const adminsAtivos = await prisma.usuario.count({
+      where: { igrejaId: alvo.igrejaId, papelGlobal: "ADMIN", ativo: true },
+    });
+    if (adminsAtivos <= 1)
+      throw new HttpError(400, "Você é o único administrador ativo. Promova outro administrador antes de excluir sua conta.");
+  }
+  const [escalas, regras] = await Promise.all([
+    prisma.escala.count({ where: { usuarioId: alvo.id } }),
+    prisma.regraPessoa.count({ where: { usuarioId: alvo.id } }),
+  ]);
+  if (escalas || regras)
+    throw new HttpError(400, `Não dá para excluir sua conta agora: você está em ${escalas} escala(s) e ${regras} regra(s) de rodízio. Peça ao administrador para remover esses vínculos primeiro.`);
+  await prisma.usuario.delete({ where: { id: alvo.id } });
+  await registrarAuditoria({
+    usuarioId: null, entidade: "usuario", entidadeId: alvo.id, acao: "excluir_propria_conta",
     detalhes: { email: alvo.email, papelGlobal: alvo.papelGlobal },
   });
   return { id: alvo.id };

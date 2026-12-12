@@ -7,6 +7,7 @@ import { hashSenha, validarSenha, rejeitarSeVazada } from "@/server/auth/passwor
 import { normalizarApelido } from "@/server/services/usuario.service";
 import { sha256Hex, tokenAleatorio } from "@/server/auth/tokens";
 import { exigirEmailReal } from "@/server/auth/email";
+import { enviarConfirmacao } from "@/server/services/confirmacao-email.service";
 
 // Convite aberto (link único para grupo/WhatsApp): várias pessoas se cadastram
 // com o mesmo link até ele expirar ou ser revogado. Todas entram como MEMBRO;
@@ -113,7 +114,7 @@ export async function aceitarConviteAberto(
         telefone: d.telefone?.replace(/\D/g, "") || null,
         senhaHash,
         papelGlobal: "MEMBRO",
-        emailVerificado: false, // o link é compartilhável; não confirma o e-mail
+        emailVerificado: false, // o link é compartilhável; a confirmação prova o e-mail
       },
     });
   });
@@ -122,5 +123,6 @@ export async function aceitarConviteAberto(
     usuarioId: usuario.id, entidade: "usuario", entidadeId: usuario.id, acao: "criado_por_convite_aberto",
     detalhes: { conviteAbertoId: c.id },
   });
-  return usuario;
+  const confirmacaoEnviada = await enviarConfirmacao(usuario);
+  return { usuario, confirmacaoEnviada };
 }

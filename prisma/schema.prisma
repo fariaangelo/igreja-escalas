@@ -96,6 +96,7 @@ model Usuario {
   indisponibilidades Indisponibilidade[]
   refreshTokens      RefreshToken[]
   resetsSenha        ResetSenha[]
+  verificacoesEmail  VerificacaoEmail[]
   notificacoes       Notificacao[]
   regraPessoas       RegraPessoa[]
   @@index([email])
@@ -465,6 +466,19 @@ model ResetSenha {
   usadoEm   DateTime? @map("usado_em")
   usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   @@map("reset_senha")
+}
+
+// Confirmação de conta: prova que o e-mail informado no cadastro existe e é da pessoa.
+model VerificacaoEmail {
+  id        String    @id @default(cuid())
+  usuarioId String    @map("usuario_id")
+  tokenHash String    @unique @map("token_hash")
+  expiraEm  DateTime  @map("expira_em")
+  usadoEm   DateTime? @map("usado_em")
+  criadoEm  DateTime  @default(now()) @map("criado_em")
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  @@index([usuarioId])
+  @@map("verificacoes_email")
 }
 
 model Notificacao {
