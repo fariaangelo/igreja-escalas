@@ -1,4 +1,4 @@
-import { PrismaClient, PapelGlobal, PapelGrupo, PapelArea, TipoRegra, UnidadeRodizio } from "@prisma/client";
+import { PrismaClient, PapelGlobal, PapelGrupo, PapelArea, TipoRegra, UnidadeRodizio, ModalidadeCulto } from "@prisma/client";
 import argon2 from "argon2";
 
 const prisma = new PrismaClient();
@@ -115,14 +115,14 @@ async function main() {
   for (const t of tec) { await uf(t, "Mesa de som"); await uf(t, "Projeção"); }
 
   // Modelos de culto
-  const modelo = async (nome: string, diaSemana: number, hora: string, remoto: boolean) =>
+  const modelo = async (nome: string, diaSemana: number, hora: string, modalidade: ModalidadeCulto) =>
     (await prisma.cultoModelo.upsert({
       where: { igrejaId_nome: { igrejaId: igreja.id, nome } },
-      update: {}, create: { igrejaId: igreja.id, nome, diaSemana, hora, remoto },
+      update: {}, create: { igrejaId: igreja.id, nome, diaSemana, hora, modalidade },
     })).id;
-  const mDom = await modelo("Culto de Domingo", 0, HORA.domingo, false);
-  const mTer = await modelo("Culto de Terça (live)", 2, HORA.terca, true);
-  const mSex = await modelo("Culto de Sexta", 5, HORA.sexta, false);
+  const mDom = await modelo("Culto de Domingo", 0, HORA.domingo, ModalidadeCulto.PRESENCIAL);
+  const mTer = await modelo("Culto de Terça (live)", 2, HORA.terca, ModalidadeCulto.ONLINE);
+  const mSex = await modelo("Culto de Sexta", 5, HORA.sexta, ModalidadeCulto.PRESENCIAL);
 
   const modeloGrupo = (modeloId: string, grupoId: string) =>
     prisma.cultoModeloGrupo.upsert({

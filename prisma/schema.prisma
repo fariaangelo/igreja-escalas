@@ -50,6 +50,11 @@ enum StatusNotificacao {
   FALHOU
   CANCELADA
 }
+enum ModalidadeCulto {
+  PRESENCIAL
+  ONLINE
+  AMBOS
+}
 
 // ---------- Igreja e usuários ----------
 model Igreja {
@@ -249,7 +254,7 @@ model CultoModelo {
   nome      String
   diaSemana Int     @map("dia_semana") // 0=domingo ... 6=sábado
   hora      String // "HH:mm" — configuração, não valor fixo no código
-  remoto    Boolean @default(false)
+  modalidade ModalidadeCulto @default(PRESENCIAL)
   ativo     Boolean @default(true)
   santaCeia Boolean @default(false) @map("santa_ceia") // toda ocorrência deste modelo é Santa Ceia
   igreja    Igreja  @relation(fields: [igrejaId], references: [id])
@@ -321,9 +326,9 @@ model Evento {
   titulo          String
   dataHora        DateTime     @map("data_hora")
   local           String?
-  remoto          Boolean      @default(false)
   linkTransmissao String?      @map("link_transmissao")
   observacoes     String?      @db.Text // ex.: "Santa Ceia" no domingo
+  modalidade      ModalidadeCulto @default(PRESENCIAL)
   santaCeia       Boolean      @default(false) @map("santa_ceia") // esta ocorrência é Santa Ceia
   cancelado       Boolean      @default(false) // excluído da programação (não volta na geração)
   dataPrevista    DateTime     @db.Date @map("data_prevista") // data do modelo quando gerado (se mover, a vaga original continua ocupada)

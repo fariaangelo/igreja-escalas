@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { fetchApi, postJson } from "@/lib/api-client";
 import { campo, rotulo, botao, botaoSecundario, cartao, tituloSecao, selo, iconeBtn, comBase } from "@/lib/ui";
 import { IconeLapiz, IconeX } from "@/lib/icones";
+import { MODALIDADES_CULTO, rotuloModalidadeCulto, classeModalidadeCulto, type ModalidadeCulto } from "@/lib/modalidade";
 import Logo from "./Logo";
 
 type Vaga = { funcaoId: string; quantidade: number; obrigatoria: boolean; ativaPorPadrao: boolean };
 type Culto = {
-  id?: string; nome: string; diaSemana: number; hora: string; remoto: boolean; ativo: boolean; santaCeia?: boolean;
+  id?: string; nome: string; diaSemana: number; hora: string; modalidade?: ModalidadeCulto; ativo: boolean; santaCeia?: boolean;
   vagas: Vaga[]; grupoIds?: string[]; grupos?: { grupoId: string }[];
 };
 type Funcao = { id: string; nome: string; usuarios?: { usuarioId: string }[] };
@@ -21,7 +22,7 @@ type Dados = {
 };
 
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const NOVO: Culto = { nome: "", diaSemana: 0, hora: "19:30", remoto: false, ativo: true, santaCeia: false, vagas: [], grupoIds: [] };
+const NOVO: Culto = { nome: "", diaSemana: 0, hora: "19:30", modalidade: "PRESENCIAL", ativo: true, santaCeia: false, vagas: [], grupoIds: [] };
 const entradaNum = "w-20 rounded-lg border border-gray-300 bg-white px-2 py-2 text-center shadow-sm";
 const avisoOk = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800";
 const avisoErro = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800";
@@ -162,7 +163,7 @@ export default function Config() {
             <div>
               <p className="font-bold">{x.nome}{" "}
                 <span className={`${selo} ${x.ativo ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`}>{x.ativo ? "Ativo" : "Inativo"}</span>
-                {x.remoto && <span className={`${selo} ml-1 bg-sky-100 text-sky-800`}>Online</span>}
+                {x.modalidade && <span className={`${selo} ml-1 ${classeModalidadeCulto(x.modalidade)}`}>{rotuloModalidadeCulto[x.modalidade]}</span>}
                 {x.santaCeia && <span className={`${selo} ml-1 bg-amber-100 text-amber-800`}>Santa Ceia</span>}
               </p>
               <p className="text-sm text-gray-600">
@@ -192,6 +193,13 @@ export default function Config() {
                 Marque aqui só se toda ocorrência deste modelo for Santa Ceia. Para um domingo específico
                 (ex.: último domingo do mês), marque “Santa Ceia” ao editar aquele culto em Escalas.
               </p>
+              <div className="mt-3 max-w-xs">
+                <label className={rotulo} htmlFor="culto-modalidade">Modalidade</label>
+                <select id="culto-modalidade" className={campo} value={c.modalidade ?? "PRESENCIAL"}
+                  onChange={(e) => setC({ ...c, modalidade: e.target.value as ModalidadeCulto })}>
+                  {MODALIDADES_CULTO.map((m) => <option key={m} value={m}>{rotuloModalidadeCulto[m]}</option>)}
+                </select>
+              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -205,14 +213,10 @@ export default function Config() {
                 <input id="culto-hora" type="time" className={campo} value={c.hora} onChange={(e) => setC({ ...c, hora: e.target.value })} />
               </div>
             </div>
-            <div className="flex flex-wrap gap-5">
-              {(["ativo", "remoto"] as const).map((k) => (
-                <label key={k} className="flex items-center gap-2 font-medium">
-                  <input type="checkbox" className="h-5 w-5" checked={c[k]} onChange={(e) => setC({ ...c, [k]: e.target.checked })} />
-                  {k === "ativo" ? "Ativo (gera escalas)" : "Remoto (online)"}
-                </label>
-              ))}
-            </div>
+            <label className="flex items-center gap-2 font-medium">
+              <input type="checkbox" className="h-5 w-5" checked={c.ativo} onChange={(e) => setC({ ...c, ativo: e.target.checked })} />
+              Ativo (gera escalas)
+            </label>
 
             <fieldset>
               <legend className="font-bold">Grupos que tocam por padrão</legend>

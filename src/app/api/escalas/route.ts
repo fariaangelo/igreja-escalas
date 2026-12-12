@@ -9,6 +9,7 @@ import {
   moverMusicaDoCulto, podeMontarRepertorio, remover, removerMusicaDoCulto, reordenarGruposDoCulto, responder,
 } from "@/server/services/escala.service";
 
+const modalidade = z.enum(["PRESENCIAL", "ONLINE", "AMBOS"]);
 const acao = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("gerar") }),
   z.object({ acao: z.literal("atribuir"), eventoId: z.string(), usuarioId: z.string(), funcaoId: z.string() }),
@@ -22,6 +23,7 @@ const acao = z.discriminatedUnion("acao", [
     titulo: z.string().trim().min(2).max(200).optional(),
     data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     santaCeia: z.boolean().optional(),
+    modalidade: modalidade.optional(),
     local: z.string().trim().max(200).nullable().optional(),
     linkTransmissao: z.string().trim().max(500).nullable().optional(),
     observacoes: z.string().trim().max(2000).nullable().optional(),
@@ -34,6 +36,7 @@ const acao = z.discriminatedUnion("acao", [
     titulo: z.string().trim().min(2).max(200).optional(),
     data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     santaCeia: z.boolean().optional(),
+    modalidade: modalidade.optional(),
     local: z.string().trim().max(200).nullable().optional(),
     linkTransmissao: z.string().trim().max(500).nullable().optional(),
     observacoes: z.string().trim().max(2000).nullable().optional(),
@@ -76,7 +79,7 @@ export const GET = rota(async (req: Request) => {
     }),
     prisma.cultoModelo.findMany({
       where: { igrejaId: ctx.igrejaId, ativo: true }, orderBy: [{ diaSemana: "asc" }, { hora: "asc" }],
-      select: { id: true, nome: true, diaSemana: true, hora: true, remoto: true, santaCeia: true },
+      select: { id: true, nome: true, diaSemana: true, hora: true, modalidade: true, santaCeia: true },
     }),
   ]);
   // Louvores que este usuário pode pôr no repertório (respeita a visibilidade por grupo).

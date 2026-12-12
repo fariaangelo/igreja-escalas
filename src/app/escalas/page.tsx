@@ -4,6 +4,7 @@ import { fetchApi, postJson } from "@/lib/api-client";
 import { botao, botaoSecundario, cartao, selo, iconeBtn, comBase } from "@/lib/ui";
 import { IconeBaixo, IconeCima, IconeLapiz, IconeX } from "@/lib/icones";
 import { ehFuncaoVocal } from "@/lib/vocal";
+import { MODALIDADES_CULTO, rotuloModalidadeCulto, classeModalidadeCulto, type ModalidadeCulto } from "@/lib/modalidade";
 
 type Escala = {
   id: string; usuarioId: string; funcaoId: string; status: string; motivo?: string | null;
@@ -14,7 +15,7 @@ type RepertorioItem = {
   musica: { id: string; titulo: string; artista: string | null; tomOriginal: string | null };
 };
 type Evento = {
-  id: string; titulo: string; dataHora: string; remoto?: boolean; santaCeia?: boolean; modeloId?: string | null;
+  id: string; titulo: string; dataHora: string; modalidade?: ModalidadeCulto; santaCeia?: boolean; modeloId?: string | null;
   local?: string | null; linkTransmissao?: string | null; observacoes?: string | null;
   vagas: { id?: string; funcaoId: string; quantidade: number; obrigatoria: boolean; funcao: { nome: string } }[];
   escalas: Escala[];
@@ -27,7 +28,7 @@ type MusicaDisp = {
   id: string; titulo: string; artista: string | null; tomOriginal: string | null;
   grupos?: { grupoId: string }[];
 };
-type ModeloRef = { id: string; nome: string; diaSemana: number; hora: string; remoto?: boolean; santaCeia?: boolean };
+type ModeloRef = { id: string; nome: string; diaSemana: number; hora: string; modalidade?: ModalidadeCulto; santaCeia?: boolean };
 type Dados = {
   eventos: Evento[]; usuarios: Usuario[]; musicas: MusicaDisp[]; grupos: { id: string; nome: string }[];
   modelos?: ModeloRef[];
@@ -55,9 +56,13 @@ export default function Escalas() {
   const [musicaSelecionada, setMusicaSelecionada] = useState<Record<string, string>>({});
   const [diaSelecionado, setDiaSelecionado] = useState("");
   const [editandoEvento, setEditandoEvento] = useState<string | null>(null);
-  const [formEvento, setFormEvento] = useState({ data: "", hora: "", titulo: "", santaCeia: false, local: "", linkTransmissao: "", observacoes: "" });
+  const [formEvento, setFormEvento] = useState<{ data: string; hora: string; titulo: string; santaCeia: boolean; modalidade: ModalidadeCulto; local: string; linkTransmissao: string; observacoes: string }>(
+    { data: "", hora: "", titulo: "", santaCeia: false, modalidade: "PRESENCIAL", local: "", linkTransmissao: "", observacoes: "" },
+  );
   const [novoCultoAberto, setNovoCultoAberto] = useState(false);
-  const [novoCulto, setNovoCulto] = useState({ modeloId: "", titulo: "", data: "", hora: "19:30", santaCeia: false, local: "", observacoes: "" });
+  const [novoCulto, setNovoCulto] = useState<{ modeloId: string; titulo: string; data: string; hora: string; santaCeia: boolean; modalidade: ModalidadeCulto; local: string; observacoes: string }>(
+    { modeloId: "", titulo: "", data: "", hora: "19:30", santaCeia: false, modalidade: "PRESENCIAL", local: "", observacoes: "" },
+  );
 
   const carregar = useCallback(async () => {
     const r = await fetchApi("/api/escalas");
@@ -95,7 +100,7 @@ export default function Escalas() {
     setNovoCulto({
       modeloId: modelo?.id ?? "", titulo: modelo?.nome ?? "",
       data: diaLocal(new Date()), hora: modelo?.hora ?? "19:30", santaCeia: !!modelo?.santaCeia,
-      local: "", observacoes: "",
+      modalidade: modelo?.modalidade ?? "PRESENCIAL", local: "", observacoes: "",
     });
     setNovoCultoAberto((v) => !v);
   }
@@ -107,6 +112,7 @@ export default function Escalas() {
       titulo: modelo?.nome ?? p.titulo,
       hora: modelo?.hora ?? p.hora,
       santaCeia: !!modelo?.santaCeia,
+      modalidade: modelo?.modalidade ?? "PRESENCIAL",
     }));
   }
 
@@ -116,7 +122,7 @@ export default function Escalas() {
     if (!novoCulto.data || !novoCulto.hora) { setOk(false); setMsg("Informe data e horário do culto."); return; }
     if (await enviarAcao({
       acao: "criar_evento", modeloId: novoCulto.modeloId, titulo: novoCulto.titulo.trim(),
-      data: novoCulto.data, hora: novoCulto.hora, santaCeia: novoCulto.santaCeia,
+      data: novoCulto.data, hora: novoCulto.hora, santaCeia: novoCulto.santaCeia, modalidade: novoCulto.modalidade,
       local: novoCulto.local.trim() || null, observacoes: novoCulto.observacoes.trim() || null,
     }, "Culto cadastrado na programação.")) {
       setNovoCultoAberto(false);
@@ -186,7 +192,7 @@ export default function Escalas() {
     setEditandoEvento(e.id);
     const d = new Date(e.dataHora);
     setFormEvento({
-      data: diaLocal(d), hora: horaLocal(d), titulo: e.titulo, santaCeia: !!e.santaCeia,
+      data: diaLocal(d), hora: horaLocal(d), titulo: e.titulo, santaCeia: !!e.santaCeia, modalidade: e.modalidade ?? "PRESENCIAL",
       local: e.local ?? "", linkTransmissao: e.linkTransmissao ?? "", observacoes: e.observacoes ?? "",
     });
     setMsg("");
@@ -194,7 +200,7 @@ export default function Escalas() {
 
   async function salvarEdicao(e: Evento) {
     if (await enviarAcao({
-      acao: "editar_evento", eventoId: e.id, titulo: formEvento.titulo, data: formEvento.data, hora: formEvento.hora, santaCeia: formEvento.santaCeia,
+      acao: "editar_evento", eventoId: e.id, titulo: formEvento.titulo, data: formEvento.data, hora: formEvento.hora, santaCeia: formEvento.santaCeia, modalidade: formEvento.modalidade,
       local: formEvento.local.trim() || null, linkTransmissao: formEvento.linkTransmissao.trim() || null,
       observacoes: formEvento.observacoes.trim() || null,
     }, "Culto atualizado.")) {
@@ -328,6 +334,11 @@ export default function Escalas() {
                   onChange={(e) => setNovoCulto({ ...novoCulto, santaCeia: e.target.checked })} />
                 Santa Ceia neste culto
               </label>
+              <label className="mt-2 block text-sm font-semibold text-gray-700" htmlFor="novo-modalidade">Modalidade</label>
+              <select id="novo-modalidade" className={campoEvento} value={novoCulto.modalidade}
+                onChange={(e) => setNovoCulto({ ...novoCulto, modalidade: e.target.value as ModalidadeCulto })}>
+                {MODALIDADES_CULTO.map((m) => <option key={m} value={m}>{rotuloModalidadeCulto[m]}</option>)}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700" htmlFor="novo-data">Data</label>
@@ -387,7 +398,7 @@ export default function Escalas() {
                   </span>
                   {doDia.slice(0, 3).map((ev) => (
                     <span key={ev.id} className="mt-1 block truncate text-sm text-gray-600">
-                      {horaLocal(new Date(ev.dataHora))} · {ev.titulo}{ev.santaCeia ? " · Santa Ceia" : ""}
+                      {horaLocal(new Date(ev.dataHora))} · {ev.titulo}{ev.santaCeia ? " · Santa Ceia" : ""}{ev.modalidade && ev.modalidade !== "PRESENCIAL" ? ` · ${rotuloModalidadeCulto[ev.modalidade]}` : ""}
                     </span>
                   ))}
                   {doDia.length > 3 && <span className="mt-1 block text-xs font-semibold text-gray-500">+{doDia.length - 3} culto(s)</span>}
@@ -420,7 +431,7 @@ export default function Escalas() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-base font-bold">{e.titulo}
-                {e.remoto && <span className={`${selo} ml-2 bg-sky-100 text-sky-800`}>Online</span>}
+                {e.modalidade && <span className={`${selo} ml-2 ${classeModalidadeCulto(e.modalidade)}`}>{rotuloModalidadeCulto[e.modalidade]}</span>}
                 {e.santaCeia && <span className={`${selo} ml-2 bg-amber-100 text-amber-800`}>Santa Ceia</span>}
               </h2>
               <p className="text-sm text-gray-600">{quando.format(new Date(e.dataHora))}</p>
@@ -458,6 +469,13 @@ export default function Escalas() {
                     onChange={(ev) => setFormEvento({ ...formEvento, santaCeia: ev.target.checked })} />
                   Santa Ceia neste culto
                 </label>
+                <div className="mt-2 max-w-xs">
+                  <label className="block text-sm font-semibold text-gray-700" htmlFor={`ev-modalidade-${e.id}`}>Modalidade</label>
+                  <select id={`ev-modalidade-${e.id}`} className={campoEvento} value={formEvento.modalidade}
+                    onChange={(ev) => setFormEvento({ ...formEvento, modalidade: ev.target.value as ModalidadeCulto })}>
+                    {MODALIDADES_CULTO.map((m) => <option key={m} value={m}>{rotuloModalidadeCulto[m]}</option>)}
+                  </select>
+                </div>
                 <p className="mt-1 text-sm text-gray-500">Para mover por feriado, troque a data abaixo — a escala e os louvores acompanham o culto.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">

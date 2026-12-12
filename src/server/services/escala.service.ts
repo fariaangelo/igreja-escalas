@@ -10,6 +10,7 @@ import { escolherPessoas, indisponivelEm, indiceRodizio, type PeriodoIndisponive
 import { dataLocalISO, janelaProximas4Semanas } from "@/lib/janela-escalas";
 import { ehFuncaoVocal } from "@/lib/vocal";
 import { normalizarNome } from "@/lib/normalizar-nome";
+import type { ModalidadeCulto } from "@/lib/modalidade";
 
 type VagaModeloAuto = {
   funcaoId: string; quantidade: number; ativaPorPadrao: boolean;
@@ -84,7 +85,7 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
       await prisma.evento.create({
         data: {
           igrejaId: ctx.igrejaId, modeloId: m.id, titulo: m.nome, dataHora,
-          dataPrevista: inicioPrevisto, santaCeia: m.santaCeia, remoto: m.remoto,
+          dataPrevista: inicioPrevisto, santaCeia: m.santaCeia, modalidade: m.modalidade,
           grupos: { create: m.grupos.map((g, idx) => ({ grupoId: g.grupoId, ordem: idx })) },
           vagas: { create: m.vagas.map((v) => ({ funcaoId: v.funcaoId, quantidade: v.quantidade, obrigatoria: v.obrigatoria, ativa: v.ativaPorPadrao })) },
           escalas: { create: escalas },
@@ -226,7 +227,7 @@ export async function ajustarVaga(
 // (a mesma permissão de montar o repertório — exigirPodeRepertorio).
 export async function editarEvento(
   ctx: Contexto,
-  dados: { eventoId: string; titulo?: string; data: string; hora: string; santaCeia?: boolean; local?: string | null; linkTransmissao?: string | null; observacoes?: string | null },
+  dados: { eventoId: string; titulo?: string; data: string; hora: string; santaCeia?: boolean; modalidade?: ModalidadeCulto; local?: string | null; linkTransmissao?: string | null; observacoes?: string | null },
 ) {
   const evento = await prisma.evento.findFirst({
     where: { id: dados.eventoId, igrejaId: ctx.igrejaId },
@@ -258,13 +259,14 @@ export async function editarEvento(
       dataHora,
       ...(titulo ? { titulo } : {}),
       ...(dados.santaCeia !== undefined ? { santaCeia: dados.santaCeia } : {}),
+      ...(dados.modalidade !== undefined ? { modalidade: dados.modalidade } : {}),
       ...(dados.local !== undefined ? { local: dados.local?.trim() || null } : {}),
       ...(dados.linkTransmissao !== undefined ? { linkTransmissao: dados.linkTransmissao?.trim() || null } : {}),
       ...(dados.observacoes !== undefined ? { observacoes: dados.observacoes?.trim() || null } : {}),
     },
     select: {
-      id: true, titulo: true, dataHora: true, dataPrevista: true, santaCeia: true, cancelado: true,
-      modeloId: true, local: true, linkTransmissao: true, observacoes: true, remoto: true,
+      id: true, titulo: true, dataHora: true, dataPrevista: true, santaCeia: true, cancelado: true, modalidade: true,
+      modeloId: true, local: true, linkTransmissao: true, observacoes: true,
     },
   });
   await registrarAuditoria({
@@ -280,7 +282,7 @@ export async function editarEvento(
 export async function criarEventoAvulso(
   ctx: Contexto,
   dados: {
-    modeloId: string; titulo?: string; data: string; hora: string; santaCeia?: boolean;
+    modeloId: string; titulo?: string; data: string; hora: string; santaCeia?: boolean; modalidade?: ModalidadeCulto;
     local?: string | null; linkTransmissao?: string | null; observacoes?: string | null;
   },
 ) {
@@ -333,7 +335,7 @@ export async function criarEventoAvulso(
   const evento = await prisma.evento.create({
     data: {
       igrejaId: ctx.igrejaId, modeloId: modelo.id, titulo: titulo || modelo.nome, dataHora,
-      dataPrevista: inicioPrevisto, santaCeia: dados.santaCeia ?? modelo.santaCeia, remoto: modelo.remoto,
+      dataPrevista: inicioPrevisto, santaCeia: dados.santaCeia ?? modelo.santaCeia, modalidade: dados.modalidade ?? modelo.modalidade,
       local: dados.local?.trim() || null, linkTransmissao: dados.linkTransmissao?.trim() || null,
       observacoes: dados.observacoes?.trim() || null,
       grupos: { create: modelo.grupos.map((g, idx) => ({ grupoId: g.grupoId, ordem: idx })) },

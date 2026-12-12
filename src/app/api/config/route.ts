@@ -49,7 +49,9 @@ const acao = z.discriminatedUnion("tipo", [
     tipo: z.literal("culto"), id: z.string().optional(), nome,
     diaSemana: z.number().int().min(0).max(6),
     hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido"),
-    remoto: z.boolean(), ativo: z.boolean(), santaCeia: z.boolean().default(false),
+    modalidade: z.enum(["PRESENCIAL", "ONLINE", "AMBOS"]).optional(),
+    remoto: z.boolean().optional(), // legado: true vira ONLINE quando modalidade não vem
+    ativo: z.boolean(), santaCeia: z.boolean().default(false),
     vagas: z.array(vagaInput).max(100),
     grupoIds: z.array(z.string()).default([]),
   }),
@@ -370,7 +372,8 @@ export const POST = rota(async (req: Request) => {
     id = modelo.id;
   } else {
     // culto (criar/editar)
-    const { tipo: _, id: atual, vagas, grupoIds, ...campos } = d;
+    const { tipo: _, id: atual, vagas, grupoIds, remoto: remotoLegado, ...campos } = d;
+    const dadosModelo = { ...campos, modalidade: campos.modalidade ?? (remotoLegado ? "ONLINE" as const : "PRESENCIAL" as const) };
     const funcaoIds = [...new Set(vagas.map((v) => v.funcaoId))];
     if (funcaoIds.length !== vagas.length) throw new HttpError(400, "Função repetida nas vagas do culto.");
     const gruposUnicos = [...new Set(grupoIds)];
@@ -385,8 +388,8 @@ export const POST = rota(async (req: Request) => {
       throw new HttpError(404, "Culto não encontrado.");
     id = await prisma.$transaction(async (tx) => {
       const m = atual
-        ? await tx.cultoModelo.update({ where: { id: atual }, data: campos })
-        : await tx.cultoModelo.create({ data: { ...campos, igrejaId } });
+        ? await tx.cultoModelo.update({ where: { id: atual }, data: dadosModelo })
+        : await tx.cultoModelo.create({ data: { ...dadosModelo, igrejaId } });
       await tx.cultoModeloVaga.deleteMany({ where: { modeloId: m.id, funcaoId: { notIn: funcaoIds } } });
       for (const v of vagas)
         await tx.cultoModeloVaga.upsert({

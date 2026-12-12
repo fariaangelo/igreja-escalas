@@ -51,7 +51,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 ## Funcionalidades atuais
 
 - **Configurações (`/config`)** — modelos de culto semanais (nome, dia, hora,
-  ativo/remoto, Santa Ceia do modelo quando toda ocorrência é Santa Ceia, grupos que tocam
+  ativo, **modalidade presencial/online/ambos**, Santa Ceia do modelo quando toda ocorrência é Santa Ceia, grupos que tocam
   por padrão e vagas por função com quantidade, obrigatória e "ativa ao gerar");
   ministérios/áreas e funções com criar, renomear e excluir (exclusão é
   bloqueada quando o item está em uso em cultos/escalas); grupos de louvor; e vínculo
@@ -68,7 +68,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   grupo) e **até 3 louvores por grupo** em ordem. **Vocal é liberado**: dá para adicionar
   vários vocais no mesmo culto (cada grupo tem vários), sem o teto da quantidade da vaga
   na atribuição manual; em regra FIXA todos os vocais da regra entram na geração. Edição de
-  **nome/data/horário/local/link** de qualquer culto já gerado (mover por feriado mantém
+  **nome/data/horário/modalidade (presencial, online ou ambos)/local/link** de qualquer culto já gerado (mover por feriado mantém
   escala e louvores na nova data, sem o culto voltar na data original ao gerar de novo);
   **Santa Ceia por culto específico** (ex.: último domingo do mês, marcada ao editar aquele
   culto — não é regra fixa do app); administrador também pode **cadastrar culto avulso**
