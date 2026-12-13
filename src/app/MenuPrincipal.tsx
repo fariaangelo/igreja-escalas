@@ -82,21 +82,22 @@ export default function MenuPrincipal() {
   // Antes do login não há menu de telas: a página inicial apresenta o app e o botão Entrar.
   if (!carregado || !perfil) return null;
 
+  const corAtiva = "bg-white text-[#1e3a8a] shadow-sm";
   const itens: { href: string; texto: string; corAtiva: string }[] = [
-    { href: "/", texto: "Início", corAtiva: "bg-white text-indigo-800 shadow-sm" },
-    { href: "/escalas", texto: "Escalas", corAtiva: "bg-emerald-600 text-white shadow-sm" },
-    { href: "/minhas-escalas", texto: "Minhas escalas", corAtiva: "bg-teal-600 text-white shadow-sm" },
-    { href: "/musicas", texto: "Louvores", corAtiva: "bg-violet-600 text-white shadow-sm" },
-    { href: "/mais-usadas", texto: "Mais utilizadas", corAtiva: "bg-amber-600 text-white shadow-sm" },
-    { href: "/indisponibilidades", texto: "Indisponibilidades", corAtiva: "bg-sky-600 text-white shadow-sm" },
-    { href: "/perfil", texto: "Meu perfil", corAtiva: "bg-cyan-600 text-white shadow-sm" },
+    { href: "/", texto: "Início", corAtiva },
+    { href: "/escalas", texto: "Escalas", corAtiva },
+    { href: "/minhas-escalas", texto: "Minhas escalas", corAtiva },
+    { href: "/musicas", texto: "Louvores", corAtiva },
+    { href: "/mais-usadas", texto: "Mais utilizadas", corAtiva },
+    { href: "/indisponibilidades", texto: "Indisponibilidades", corAtiva },
+    { href: "/perfil", texto: "Meu perfil", corAtiva },
     ...(perfil?.gestor
       ? [
-          { href: "/membros", texto: "Membros", corAtiva: "bg-rose-600 text-white shadow-sm" },
-          { href: "/config", texto: "Configurações", corAtiva: "bg-slate-800 text-white shadow-sm" },
+          { href: "/membros", texto: "Membros", corAtiva },
+          { href: "/config", texto: "Configurações", corAtiva },
         ]
       : perfil?.liderOuCoordenador
-        ? [{ href: "/config", texto: "Configurações", corAtiva: "bg-slate-800 text-white shadow-sm" }]
+        ? [{ href: "/config", texto: "Configurações", corAtiva }]
         : []),
   ];
 
