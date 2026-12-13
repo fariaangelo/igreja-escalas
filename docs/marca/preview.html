@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLUNTIA — identidade</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --marinho:#0B2545; --marinho-claro:#163A63; --teal:#0F766E; --teal-brilho:#2DD4BF;
+    --creme:#F0FDFA; --areia:#F6F3EE; --tinta:#292524; --linha:#E2E8F0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--areia);color:var(--tinta);font-family:"Open Sans",system-ui,sans-serif}
+  .wrap{max-width:1040px;margin:0 auto;padding:56px 32px 80px}
+  h1,h2,h3{font-family:Poppins,system-ui,sans-serif;margin:0}
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:var(--teal)}
+  .hero{background:var(--marinho);border-radius:28px;padding:56px 64px;display:flex;align-items:center;gap:56px;color:#fff}
+  .hero img{width:150px;height:150px;flex:none}
+  .hero h1{font-size:54px;letter-spacing:.01em;line-height:1;font-weight:600}
+  .hero p{margin:12px 0 0;font-size:17px;color:#CBD5E1}
+  .hero .slogan{color:#5EEAD4;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin:0 0 10px}
+  h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#64748B;margin:56px 0 18px;font-weight:600}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:20px;padding:28px}
+  .grid{display:grid;gap:20px}
+  .logos{grid-template-columns:1.2fr .8fr}
+  .logos .dark{background:var(--marinho);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:32px}
+  .sizes{display:flex;align-items:flex-end;gap:26px;margin-top:24px;flex-wrap:wrap}
+  .sizes figure{margin:0;text-align:center}
+  .sizes figcaption{font-size:11px;color:#64748B;margin-top:8px}
+  .sizes .rotulo{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8;font-weight:600;align-self:center}
+  .paleta{grid-template-columns:repeat(6,1fr);gap:12px}
+  .cor{border-radius:14px;height:104px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;padding:10px;font-size:11px;font-weight:600}
+  .cor small{display:block;font-weight:400;opacity:.8}
+  .tipo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .tipo .amostra{font-family:Poppins,sans-serif;font-size:44px;font-weight:600;letter-spacing:.01em;line-height:1.1}
+  .tipo .amostra2{font-family:"Open Sans",sans-serif;font-size:15px;line-height:1.65;color:#44403C}
+  .modulos{grid-template-columns:repeat(2,1fr)}
+  .modulo{display:flex;gap:16px;align-items:center}
+  .modulo img{width:56px;height:56px;flex:none}
+  .modulo strong{display:block;font-family:Poppins,sans-serif;font-size:15px;color:var(--marinho)}
+  .modulo span{font-size:13px;color:#64748B;line-height:1.5}
+  .icones{grid-template-columns:repeat(4,1fr)}
+  .icone{text-align:center}
+  .icone img{width:100%;max-width:150px}
+  .icone span{display:block;font-size:13px;font-weight:600;color:var(--marinho);margin-top:10px}
+  .icone small{font-size:11px;color:#94A3B8}
+  .regras{grid-template-columns:1fr 1fr;font-size:13px;line-height:1.7;color:#44403C}
+  .regras b{font-family:Poppins,sans-serif;color:var(--marinho)}
+  .rodape{margin-top:56px;font-size:12px;color:#78716C;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media (max-width:760px){.logos,.tipo,.modulos,.regras{grid-template-columns:1fr}.paleta{grid-template-columns:repeat(3,1fr)}.icones{grid-template-columns:repeat(2,1fr)}.hero{flex-direction:column;text-align:center;padding:40px 24px}.hero h1{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero">
+    <img src="voluntia-simbolo.svg" alt="">
+    <div>
+      <p class="slogan">Pessoas em Serviço</p>
+      <h1>VOLUNTIA</h1>
+      <p>Gestão de ministérios — escalas, louvores, pessoas e eventos.</p>
+    </div>
+  </section>
+
+  <h2>Assinatura</h2>
+  <div class="grid logos">
+    <div class="card"><img src="voluntia-assinatura-horizontal.svg" alt="Voluntia" style="width:100%;max-width:460px"></div>
+    <div class="dark"><img src="voluntia-assinatura-horizontal-escura.svg" alt="Voluntia" style="width:100%;max-width:300px"></div>
+  </div>
+  <div class="sizes">
+    <span class="rotulo">Ícone principal</span>
+    <figure><img src="voluntia-icone.svg" width="96" height="96" alt=""><figcaption>96 px</figcaption></figure>
+    <figure><img src="voluntia-icone.svg" width="48" height="48" alt=""><figcaption>48 px</figcaption></figure>
+    <figure><img src="voluntia-icone.svg" width="32" height="32" alt=""><figcaption>32 px</figcaption></figure>
+    <figure><img src="voluntia-icone.svg" width="16" height="16" alt=""><figcaption>16 px</figcaption></figure>
+    <figure style="margin-left:auto"><img src="voluntia-assinatura-vertical.svg" alt="" height="180"><figcaption>assinatura vertical</figcaption></figure>
+  </div>
+
+  <h2>Paleta</h2>
+  <div class="grid paleta">
+    <div class="cor" style="background:#0B2545;color:#fff">Azul-marinho<small>#0B2545</small></div>
+    <div class="cor" style="background:#163A63;color:#fff">Marinho claro<small>#163A63</small></div>
+    <div class="cor" style="background:#0F766E;color:#fff">Verde-azulado<small>#0F766E</small></div>
+    <div class="cor" style="background:#2DD4BF;color:#0B2545">Teal brilho<small>#2DD4BF</small></div>
+    <div class="cor" style="background:#F0FDFA;color:#0B2545;border:1px solid #E2E8F0">Creme<small>#F0FDFA</small></div>
+    <div class="cor" style="background:#F6F3EE;color:#0B2545;border:1px solid #E2E8F0">Areia<small>#F6F3EE</small></div>
+  </div>
+
+  <h2>Tipografia</h2>
+  <div class="grid tipo">
+    <div class="card">
+      <div class="eyebrow">Títulos e wordmark — Poppins 600</div>
+      <div class="amostra">Pessoas em<br>serviço.</div>
+      <p style="font-size:13px;color:#64748B;margin:14px 0 0">Geométrica, moderna e legível. Wordmark VOLUNTIA em caixa alta.</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Texto — Open Sans 400/600</div>
+      <p class="amostra2"><b>Escalas, louvores e ministérios em um só lugar.</b><br>
+      A equipe confirma presença pelo celular, vê o repertório do culto e avisa quando não pode servir. Simples para quem serve, claro para quem lidera.</p>
+    </div>
+  </div>
+
+  <h2>Módulos</h2>
+  <div class="grid modulos">
+    <div class="card modulo"><img src="icones/voluntia-escalas.svg" alt="">
+      <div><strong>Voluntia Escalas</strong><span>Organização das equipes e escalas dos cultos.</span></div></div>
+    <div class="card modulo"><img src="icones/voluntia-louvores.svg" alt="">
+      <div><strong>Voluntia Louvores</strong><span>Repertório, louvores e organização por grupo.</span></div></div>
+    <div class="card modulo"><img src="icones/voluntia-ministerios.svg" alt="">
+      <div><strong>Voluntia Ministérios</strong><span>Cadastro e gestão dos ministérios e funções.</span></div></div>
+    <div class="card modulo"><img src="icones/voluntia-eventos.svg" alt="">
+      <div><strong>Voluntia Eventos</strong><span>Programação e atividades da igreja.</span></div></div>
+  </div>
+
+  <h2>Ícones do sistema</h2>
+  <div class="grid icones">
+    <div class="card icone"><img src="icones/voluntia-escalas.svg" alt=""><span>Escalas</span><small>cultos e equipes</small></div>
+    <div class="card icone"><img src="icones/voluntia-minhas-escalas.svg" alt=""><span>Minhas escalas</span><small>servir e confirmar</small></div>
+    <div class="card icone"><img src="icones/voluntia-louvores.svg" alt=""><span>Louvores</span><small>repertório</small></div>
+    <div class="card icone"><img src="icones/voluntia-ministerios.svg" alt=""><span>Ministérios</span><small>pessoas e funções</small></div>
+    <div class="card icone"><img src="icones/voluntia-eventos.svg" alt=""><span>Eventos</span><small>programação</small></div>
+    <div class="card icone"><img src="icones/voluntia-indisponibilidades.svg" alt=""><span>Indisponibilidades</span><small>férias e ausências</small></div>
+    <div class="card icone"><img src="icones/voluntia-perfil.svg" alt=""><span>Perfil</span><small>minha conta</small></div>
+    <div class="card icone"><img src="icones/voluntia-configuracoes.svg" alt=""><span>Configurações</span><small>igreja e app</small></div>
+  </div>
+
+  <h2>Regras rápidas</h2>
+  <div class="grid regras">
+    <div class="card">
+      <b>Faça</b><br>
+      Use o ícone principal em qualquer tamanho, a partir de 16 px.<br>
+      Mantenha a área de respiro de 25% da altura do ícone.<br>
+      Slogan só na assinatura vertical e em materiais de divulgação.
+    </div>
+    <div class="card">
+      <b>Não faça</b><br>
+      Não coloque o slogan dentro do ícone.<br>
+      Não gire, deforme nem aplique sombra ou gradiente no símbolo.<br>
+      Não troque as cores do V, das pessoas e do swoosh.
+    </div>
+  </div>
+
+  <div class="rodape">
+    <span>VOLUNTIA · Pessoas em Serviço · Gestão de Ministérios</span>
+    <span>Cores com contraste AA · Poppins + Open Sans</span>
+  </div>
+</div>
+</body>
+</html>

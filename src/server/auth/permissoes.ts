@@ -40,8 +40,10 @@ export const ehCoordenadorDe = (c: Contexto, areaId: string) => c.areas[areaId] 
 // Admin: usuários, áreas, grupos, modelos, regras, convites.
 export const podeAdministrar = (c: Contexto) => ehAdmin(c);
 
-// Líder de grupo: cadastra louvores e monta repertório/escala do louvor dos grupos que lidera.
-export const podeCadastrarMusica = (c: Contexto) => ehAdmin(c) || ehPastor(c) || ehLiderLouvor(c) || ehLiderDeAlgum(c);
+// Louvor: ADMIN, PASTOR e LIDER_LOUVOR cadastram/editam louvores, atribuem grupos
+// de louvor e importam em lote. Líder de grupo monta repertório, mas não edita o cadastro.
+export const podeGerirMusica = (c: Contexto) => ehAdmin(c) || ehPastor(c) || ehLiderLouvor(c);
+export const podeCadastrarMusica = podeGerirMusica;
 export const podeMontarRepertorio = (c: Contexto, grupoIds: string[]) =>
   ehAdmin(c) || ehPastor(c) || grupoIds.some((g) => ehLiderDe(c, g)) || (ehLiderLouvor(c) && grupoIds.length > 0);
 export const podeEscalarLouvor = podeMontarRepertorio;

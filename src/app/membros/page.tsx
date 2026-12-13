@@ -210,7 +210,7 @@ export default function Membros() {
     await carregar();
   }
 
-  const mensagemConvite = linkConvite ? `Olá! Você foi convidado(a) para o aplicativo Escala Igreja da nossa igreja.
+  const mensagemConvite = linkConvite ? `Olá! Você foi convidado(a) para o aplicativo Voluntia da nossa igreja.
 
 Nele você poderá ver suas escalas nos cultos, confirmar presença e ensaiar os louvores de cada culto pelo celular.
 
@@ -219,7 +219,7 @@ ${linkConvite}
 
 Informe nome, apelido (opcional), telefone e crie uma senha. Depois disso, a administração ajusta suas funções e grupos. Deus abençoe!` : "";
 
-  const mensagemGrupo = linkGrupo ? `Olá! Este é o link do aplicativo Escala Igreja da nossa igreja.
+  const mensagemGrupo = linkGrupo ? `Olá! Este é o link do aplicativo Voluntia da nossa igreja.
 
 Nele você vê suas escalas nos cultos, confirma presença e ensaia os louvores de cada culto pelo celular.
 

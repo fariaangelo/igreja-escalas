@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Eventos</title>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0879B5"/>
+    <stop offset="0.52" stop-color="#064477"/>
+    <stop offset="1" stop-color="#082B50"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#42E5CE"/>
+    <stop offset="1" stop-color="#13C9B5"/>
+  </linearGradient>
+</defs>
+<rect x="12" y="12" width="488" height="488" rx="112" fill="url(#bg)"/>
+
+<rect x="102" y="120" width="308" height="292" rx="32" fill="none" stroke="#fff" stroke-width="22"/>
+<path d="M102 204h308M176 88v64M336 88v64" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+<path d="M256 245l20 41 46 7-33 32 8 46-41-22-41 22 8-46-33-32 46-7z" fill="url(#accent)"/>
+
+</svg>

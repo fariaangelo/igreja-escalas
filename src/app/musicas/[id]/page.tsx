@@ -73,7 +73,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     fetchApi("/api/config").then(async (r) => {
       if (!r.ok) return;
       const j = await r.json();
-      setGestor(j.perfil?.gestor ?? false);
+      setGestor(j.perfil?.podeGerirMusica ?? j.perfil?.gestor ?? false);
       setTodosGrupos((j.grupos ?? []).map((g: GrupoRef) => ({ id: g.id, nome: g.nome })));
     }).catch(() => {});
   }, [nova]);
@@ -350,7 +350,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
           ) : gruposMusica.length > 0 ? (
             <p className="text-sm text-gray-600">
               Grupos deste louvor: <strong>{gruposMusica.map((g) => g.nome).join(", ")}</strong>
-              {" "}(a atribuição é feita somente pelo administrador/pastor)
+              {" "}(a atribuição é feita somente pelo administrador, pastor ou líder de louvor)
             </p>
           ) : null}
           <details className="rounded-xl border border-gray-200 p-3">

@@ -95,7 +95,7 @@ export default function ConviteAberto() {
       {igrejaNome && (
         <>
           <p>
-            Você recebeu o link do <strong>Escala Igreja</strong>, aplicativo da igreja <strong>{igrejaNome}</strong>.
+            Você recebeu o link do <strong>Voluntia</strong>, aplicativo da igreja <strong>{igrejaNome}</strong>.
             Nele você vê suas escalas nos cultos, confirma presença e acompanha os louvores de cada culto pelo celular.
           </p>
           <p className="text-sm text-gray-600">

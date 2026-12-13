@@ -1,8 +1,8 @@
-// Service worker do Escala Igreja.
+// Service worker do Voluntia.
 // Cacheia apenas: arquivos estáticos do app e leituras de louvores
 // (lista/detalhe já abertos, para ensaiar offline). Login, escalas,
 // membros, perfil e demais APIs autenticadas NÃO são cacheados.
-const CACHE_ESTATICO = "escala-estatico-v1";
+const CACHE_ESTATICO = "escala-estatico-v2";
 const CACHE_LOUVORES = "escala-louvores-v1";
 const CACHES = [CACHE_ESTATICO, CACHE_LOUVORES];
 
@@ -11,7 +11,7 @@ self.addEventListener("install", (evento) => {
     const base = new URL("./", self.location.href);
     const cache = await caches.open(CACHE_ESTATICO);
     // Shell público para abrir o web app instalado mesmo na primeira navegação offline.
-    for (const caminho of ["login", "manifest.webmanifest", "icons/icone-192.png", "icons/icone-512.png"]) {
+    for (const caminho of ["login", "manifest.webmanifest", "icons/voluntia-icone-192.png", "icons/voluntia-icone-512.png"]) {
       try { await cache.add(new URL(caminho, base)); } catch { /* tenta de novo na navegação */ }
     }
     await self.skipWaiting();

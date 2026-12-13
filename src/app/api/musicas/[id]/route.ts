@@ -1,6 +1,6 @@
 import { rota, lerJson } from "@/server/http";
 import { exigirUsuario } from "@/server/auth/session";
-import { podeAdministrar, podeCadastrarMusica } from "@/server/auth/permissoes";
+import { podeGerirMusica, podeCadastrarMusica } from "@/server/auth/permissoes";
 import { prisma } from "@/lib/prisma";
 import { obter, salvar } from "@/server/services/musica.service";
 
@@ -9,7 +9,7 @@ type P = { params: Promise<{ id: string }> };
 export const GET = rota(async (_req: Request, { params }: P) => {
   const ctx = await exigirUsuario();
   const musica = await obter(ctx, (await params).id);
-  const gestor = podeAdministrar(ctx);
+  const gestor = podeGerirMusica(ctx);
   const todosGrupos = gestor
     ? await prisma.grupo.findMany({
         where: { area: { igrejaId: ctx.igrejaId } }, orderBy: { nome: "asc" },

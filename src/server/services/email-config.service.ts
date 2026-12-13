@@ -72,8 +72,8 @@ export async function enviarEmailTeste(ctx: Contexto, paraBruto: string) {
   try {
     await enviarEmail({
       to: para,
-      subject: "Teste de e-mail — Escala Igreja",
-      text: "Este é um e-mail de teste da configuração de recuperação de senha do Escala Igreja. Se você recebeu, está tudo certo!\n",
+      subject: "Teste de e-mail — Voluntia",
+      text: "Este é um e-mail de teste da configuração de recuperação de senha do Voluntia. Se você recebeu, está tudo certo!\n",
     }, ctx.igrejaId);
   } catch (e) {
     throw new HttpError(502, `Não foi possível enviar: ${e instanceof Error ? e.message : "erro de conexão com o servidor SMTP"}`.slice(0, 300));

@@ -17,18 +17,6 @@ const icone = {
   "aria-hidden": true,
 } as const;
 
-function IconeInicio() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z" /></svg>;
-}
-function IconeEscalas() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M6 3v3m12-3v3M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm0 4h16" /></svg>;
-}
-function IconeMinhas() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h10a1 1 0 0 1 0-2H8V6h2m3 0h4a1 1 0 0 1 1 1v3m-8 5 2 2 4-4" /></svg>;
-}
-function IconeLouvor() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm10-1a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>;
-}
 function IconeMenu() {
   return <svg {...icone}><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" /></svg>;
 }
@@ -121,10 +109,10 @@ export default function MenuPrincipal({ igreja, nome }: { igreja: Igreja; nome: 
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   const principais = [
-    { href: "/", texto: "Início", icone: <IconeInicio /> },
-    { href: "/escalas", texto: "Escalas", icone: <IconeEscalas /> },
-    { href: "/minhas-escalas", texto: "Minhas escalas", icone: <IconeMinhas /> },
-    { href: "/musicas", texto: "Louvores", icone: <IconeLouvor /> },
+    { href: "/", texto: "Início", icone: "voluntia-icone-192.png" },
+    { href: "/escalas", texto: "Escalas", icone: "voluntia-escalas.png" },
+    { href: "/minhas-escalas", texto: "Minhas escalas", icone: "voluntia-minhas-escalas.png" },
+    { href: "/musicas", texto: "Louvores", icone: "voluntia-louvores.png" },
   ];
   const secundarios = [
     { href: "/mais-usadas", texto: "Mais utilizadas" },
@@ -242,7 +230,8 @@ export default function MenuPrincipal({ igreja, nome }: { igreja: Igreja; nome: 
                 <a key={i.href} href={comBase(i.href)}
                   aria-current={ativo(i.href) ? "page" : undefined}
                   className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition active:translate-y-px sm:text-[11px]">
-                  {i.icone}
+                  <img src={comBase(`/icons/${i.icone}`)} alt=""
+                    className={`h-7 w-7 rounded-[7px] ${ativo(i.href) ? "ring-2 ring-[#13C9B5]" : "opacity-80"}`} />
                   <span className="max-w-full text-center leading-tight">{i.texto}</span>
                 </a>
               ))}

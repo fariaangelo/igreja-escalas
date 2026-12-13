@@ -90,7 +90,7 @@ export default function Musicas() {
       {dados?.gestor && (
         <section className={`${cartao} space-y-3`}>
           <h2 className="text-base font-bold text-indigo-900">Importar louvores (HolyLyrics)</h2>
-          <p className="text-sm text-gray-500">Área do administrador/pastor. Líderes cadastram e editam louvores um a um.</p>
+          <p className="text-sm text-gray-500">Área do administrador. O pastor e o líder de louvor criam e editam louvores um a um.</p>
           <p className="text-sm text-gray-600">
             Exporte em lote no HolyLyrics (JSON ou TXT) e selecione os arquivos aqui.
             Duplicadas = mesmo título+artista já cadastrado.

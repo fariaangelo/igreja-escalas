@@ -1,4 +1,4 @@
-# Escala Igreja
+# Voluntia
 
 Aplicativo web (Next.js + Prisma/PostgreSQL) para organização de cultos de uma igreja:
 modelos de culto semanais, escalas de vocais (por grupo de louvor), levitas músicos e
@@ -12,7 +12,7 @@ venda ou oferta como serviço pago**. Ver [`LICENSE`](LICENSE).
 
 ## Telas do sistema
 
-![Tela inicial do Escala Igreja](docs/screenshots/inicio.png)
+![Tela inicial do Voluntia](docs/screenshots/inicio.png)
 ![Escalas das próximas 4 semanas](docs/screenshots/escalas.png)
 ![Lista de louvores](docs/screenshots/louvores.png)
 ![Membros e convites](docs/screenshots/membros.png)
@@ -263,7 +263,7 @@ O container `app` roda `prisma migrate deploy` ao iniciar.
 
 Com o Coolify já instalado na VPS (ele cuida de proxy/HTTPS nas portas 80/443):
 
-1. Crie um projeto (ex.: “Escala Igreja”) e, dentro dele:
+1. Crie um projeto (ex.: “Voluntia”) e, dentro dele:
    - **Database → PostgreSQL** (ex.: `louvor-db`) — anote usuário/senha/banco gerados;
    - **Application → Dockerfile**, repositório público `https://github.com/fariaangelo/louvor-escalas.git`
      (troque usuário/repo pelo seu), branch `main`, porta **3000**.

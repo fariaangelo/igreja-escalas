@@ -4,12 +4,19 @@ import { prisma } from "@/lib/prisma";
 import MenuPrincipal from "./MenuPrincipal";
 import ServiceWorker from "./ServiceWorker";
 
-export const metadata = { title: "Escala Igreja", description: "Escalas, cultos e louvores da igreja" };
+export const metadata = {
+  title: "Voluntia",
+  description: "Voluntia — Pessoas em Serviço: escalas, cultos e louvores da igreja",
+  icons: {
+    icon: comBase("/icons/voluntia-icone-192.png"),
+    apple: comBase("/icons/voluntia-icone-180.png"),
+  },
+};
 export const dynamic = "force-dynamic"; // o logo vem do banco
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Uma instalação por igreja.
-  const nome = "Escala Igreja";
+  const nome = "Voluntia";
   let igreja: { nome: string; temLogo: boolean } | null = null;
   try {
     // Só pergunta se há logo (sem trazer o base64): a imagem vem de /api/logo, com cache.

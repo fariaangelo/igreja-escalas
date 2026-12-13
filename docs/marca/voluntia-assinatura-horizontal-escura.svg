@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 160" role="img" aria-label="Voluntia">
+  <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0879B5"/>
+    <stop offset="0.52" stop-color="#064477"/>
+    <stop offset="1" stop-color="#082B50"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#42E5CE"/>
+    <stop offset="1" stop-color="#13C9B5"/>
+  </linearGradient>
+</defs>
+  <g transform="translate(8 12) scale(0.265)"><g fill="#FFFFFF">
+    <circle cx="256" cy="132" r="43"/>
+    <circle cx="145" cy="174" r="31"/>
+    <circle cx="367" cy="174" r="31"/>
+    <path d="M176 264c0-49 35-82 80-82s80 33 80 82v25H176z"/>
+    <path d="M94 286c0-36 22-62 54-62 21 0 39 12 49 31l-18 61h-85z"/>
+    <path d="M418 286c0-36-22-62-54-62-21 0-39 12-49 31l18 61h85z"/>
+    <path d="M174 302l82 118 82-118h-58l-24 36-24-36z"/>
+  </g>
+  <path d="M62 332c55-69 119-103 194-103s139 34 194 103c-65-42-128-63-194-63S127 290 62 332z" fill="url(#accent)"/></g><g transform="translate(189.08 103.13) scale(0.06600 -0.06600)" fill="#FFFFFF"><path transform="translate(0 0)" d="M696 698 440 0H270L14 698H164L356 143L547 698Z"/><path transform="translate(751 0)" d="M35 351Q35 453 83.0 534.5Q131 616 213.0 662.0Q295 708 393 708Q492 708 573.5 662.0Q655 616 702.5 534.5Q750 453 750 351Q750 248 702.5 166.5Q655 85 573.0 39.0Q491 -7 393 -7Q295 -7 213.0 39.0Q131 85 83.0 166.5Q35 248 35 351ZM606 351Q606 421 579.0 473.5Q552 526 504.0 554.0Q456 582 393 582Q330 582 281.5 554.0Q233 526 206.0 473.5Q179 421 179 351Q179 281 206.0 228.0Q233 175 281.5 146.5Q330 118 393 118Q456 118 504.0 146.5Q552 175 579.0 228.0Q606 281 606 351Z"/><path transform="translate(1576 0)" d="M209 111H439V0H69V698H209Z"/><path transform="translate(2075 0)" d="M207 698V266Q207 195 244.0 157.5Q281 120 348 120Q416 120 453.0 157.5Q490 195 490 266V698H631V267Q631 178 592.5 116.5Q554 55 489.5 24.0Q425 -7 346 -7Q268 -7 204.5 24.0Q141 55 104.0 116.5Q67 178 67 267V698Z"/><path transform="translate(2812 0)" d="M666 0H526L209 479V0H69V699H209L526 219V699H666Z"/><path transform="translate(3587 0)" d="M544 698V585H358V0H218V585H32V698Z"/><path transform="translate(4204 0)" d="M209 698V0H69V698Z"/><path transform="translate(4522 0)" d="M497 133H219L173 0H26L277 699H440L691 0H543ZM459 245 358 537 257 245Z"/></g>
+</svg>

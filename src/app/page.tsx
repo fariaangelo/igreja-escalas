@@ -4,36 +4,6 @@ import { fetchApi } from "@/lib/api-client";
 import { botao, cartao, selo, rotuloPapel, ehGestorPapel, comBase } from "@/lib/ui";
 import AvisoConfirmacao from "./AvisoConfirmacao";
 
-const icone = {
-  className: "h-6 w-6",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  viewBox: "0 0 24 24",
-  "aria-hidden": true,
-} as const;
-function IconeCalendario() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M6 3v3m12-3v3M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm0 4h16" /></svg>;
-}
-function IconeTarefa() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h10a1 1 0 0 1 0-2H8V6h2m3 0h4a1 1 0 0 1 1 1v3m-8 5 2 2 4-4" /></svg>;
-}
-function IconeMusica() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm10-1a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>;
-}
-function IconeGrafico() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M4 20V10m6 10V4m6 16v-8m4 8H2" /></svg>;
-}
-function IconeAusencia() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M6 3v3m12-3v3M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm0 4h16m5 5-10 5" /></svg>;
-}
-function IconePessoas() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m19 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" /></svg>;
-}
-function IconeConfig() {
-  return <svg {...icone}><path strokeLinecap="round" strokeLinejoin="round" d="M10.3 4.3a1.7 1.7 0 0 1 3.4 0l.2 1.4a8 8 0 0 1 1.9.8l1.3-.5a1.7 1.7 0 0 1 2.4 2.4l-.5 1.3a8 8 0 0 1 .8 1.9l1.4.2a1.7 1.7 0 0 1 0 3.4l-1.4.2a8 8 0 0 1-.8 1.9l.5 1.3a1.7 1.7 0 0 1-2.4 2.4l-1.3-.5a8 8 0 0 1-1.9.8l-.2 1.4a1.7 1.7 0 0 1-3.4 0l-.2-1.4a8 8 0 0 1-1.9-.8l-1.3.5a1.7 1.7 0 0 1-2.4-2.4l.5-1.3a8 8 0 0 1-.8-1.9l-1.4-.2a1.7 1.7 0 0 1 0-3.4l1.4-.2a8 8 0 0 1 .8-1.9l-.5-1.3a1.7 1.7 0 0 1 2.4-2.4l1.3.5a8 8 0 0 1 1.9-.8l.2-1.4Zm2.2 6.2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" /></svg>;
-}
-
 type Usuario = {
   nome: string; email: string; papelGlobal: string; deveTrocarSenha?: boolean;
   grupos?: Record<string, string>; areas?: Record<string, string>;
@@ -78,18 +48,18 @@ export default function Home() {
   }, []);
 
   const itens = [
-    { href: "/escalas", titulo: "Escalas", desc: "Cultos do mês, quem está escalado e suas confirmações.", icone: <IconeCalendario /> },
-    { href: "/minhas-escalas", titulo: "Minhas escalas", desc: "Seus próximos cultos e os louvores de cada um, para ensaiar.", icone: <IconeTarefa /> },
-    { href: "/musicas", titulo: "Louvores", desc: "Repertório, cifras, letras, tom e links dos louvores.", icone: <IconeMusica /> },
-    { href: "/mais-usadas", titulo: "Louvores mais utilizados", desc: "Ranking dos louvores mais usados nos cultos.", icone: <IconeGrafico /> },
-    { href: "/indisponibilidades", titulo: "Minhas indisponibilidades", desc: "Férias e ausências: nesses dias você não é escalado.", icone: <IconeAusencia /> },
+    { href: "/escalas", titulo: "Escalas", desc: "Cultos do mês, quem está escalado e suas confirmações.", icone: "voluntia-escalas.png" },
+    { href: "/minhas-escalas", titulo: "Minhas escalas", desc: "Seus próximos cultos e os louvores de cada um, para ensaiar.", icone: "voluntia-minhas-escalas.png" },
+    { href: "/musicas", titulo: "Louvores", desc: "Repertório, cifras, letras, tom e links dos louvores.", icone: "voluntia-louvores.png" },
+    { href: "/mais-usadas", titulo: "Louvores mais utilizados", desc: "Ranking dos louvores mais usados nos cultos.", icone: "voluntia-mais-usadas.png" },
+    { href: "/indisponibilidades", titulo: "Minhas indisponibilidades", desc: "Férias e ausências: nesses dias você não é escalado.", icone: "voluntia-indisponibilidades.png" },
     ...(usuario && ehGestorPapel(usuario.papelGlobal)
       ? [
-          { href: "/membros", titulo: "Membros", desc: "Cadastrar pessoas, convites e acessos ao aplicativo.", icone: <IconePessoas /> },
-          { href: "/config", titulo: "Configurações", desc: "Cultos, ministérios, funções, grupos e pessoas.", icone: <IconeConfig /> },
+          { href: "/membros", titulo: "Membros", desc: "Cadastrar pessoas, convites e acessos ao aplicativo.", icone: "voluntia-ministerios.png" },
+          { href: "/config", titulo: "Configurações", desc: "Cultos, ministérios, funções, grupos e pessoas.", icone: "voluntia-configuracoes.png" },
         ]
       : usuario && (usuario.papelGlobal === "PASTOR" || usuario.papelGlobal === "LIDER_LOUVOR" || Object.values(usuario.grupos ?? {}).includes("LIDER") || Object.values(usuario.areas ?? {}).includes("COORDENADOR"))
-        ? [{ href: "/config", titulo: "Configurações", desc: "Suas funções, grupos que você lidera e escalas de louvor.", icone: <IconeConfig /> }]
+        ? [{ href: "/config", titulo: "Configurações", desc: "Suas funções, grupos que você lidera e escalas de louvor.", icone: "voluntia-configuracoes.png" }]
         : []),
   ];
 
@@ -174,9 +144,7 @@ export default function Home() {
             {itens.map((i) => (
               <a key={i.href} href={comBase(i.href)}
                 className={`${cartao} group flex items-start gap-3 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md active:translate-y-px`}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700" aria-hidden>
-                  {i.icone}
-                </span>
+                <img src={comBase(`/icons/${i.icone}`)} alt="" className="h-12 w-12 shrink-0 rounded-xl" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2 font-bold text-indigo-900">
                     {i.titulo} <span aria-hidden className="text-lg text-indigo-400 transition group-hover:translate-x-1">→</span>

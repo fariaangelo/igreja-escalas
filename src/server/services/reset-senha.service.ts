@@ -20,7 +20,7 @@ export async function solicitarReset(emailBruto: string): Promise<void> {
   ]);
   await enviarEmail({
     to: email,
-    subject: "Redefinição de senha - Escala Igreja",
+    subject: "Redefinição de senha - Voluntia",
     text: `Para criar uma nova senha, acesse (válido por ${env().RESET_TTL_MIN} minutos, uso único):\n${env().APP_URL}/redefinir-senha?token=${token}\n\nSe não foi você, ignore este e-mail.\n`,
   }, u.igrejaId);
 }

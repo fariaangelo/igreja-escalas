@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Voluntia">
+  <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0879B5"/>
+    <stop offset="0.52" stop-color="#064477"/>
+    <stop offset="1" stop-color="#082B50"/>
+  </linearGradient>
+</defs>
+  <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#bg)"/>
+  <rect x="148" y="118" width="216" height="292" rx="28" fill="none" stroke="#FFFFFF" stroke-width="26"/><rect x="210" y="88" width="92" height="52" rx="22" fill="#FFFFFF"/><circle cx="256" cy="114" r="10" fill="#0B2545"/><path d="M196 308l48 48 90-104" fill="none" stroke="#2DD4BF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

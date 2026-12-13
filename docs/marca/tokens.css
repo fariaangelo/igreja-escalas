@@ -1,0 +1,37 @@
+/* VOLUNTIA — tokens de marca
+   Use como referência ao migrar a paleta do app. */
+:root {
+  /* Marca */
+  --voluntia-marinho: #0B2545;
+  --voluntia-azul: #0879B5;
+  --voluntia-azul-medio: #064477;
+  --voluntia-marinho-profundo: #082B50;
+  --voluntia-marinho-claro: #163A63;
+  --voluntia-teal: #0F766E;
+  --voluntia-verde-agua: #13C9B5;
+  --voluntia-teal-brilho: #2DD4BF;
+  --voluntia-creme: #F0FDFA;
+  --voluntia-areia: #F6F3EE;
+
+  /* Semânticas (sugestão para o app) */
+  --voluntia-primaria: var(--voluntia-marinho);
+  --voluntia-secundaria: var(--voluntia-teal);
+  --voluntia-acento: var(--voluntia-teal-brilho);
+  --voluntia-fundo: var(--voluntia-areia);
+  --voluntia-superficie: #FFFFFF;
+  --voluntia-texto: #292524;
+  --voluntia-texto-suave: #57534E;
+
+  /* Tipografia */
+  --voluntia-fonte-titulo: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --voluntia-fonte-texto: "Open Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark {
+  --voluntia-primaria: var(--voluntia-teal-brilho);
+  --voluntia-secundaria: var(--voluntia-teal-brilho);
+  --voluntia-fundo: #0F1420;
+  --voluntia-superficie: #1E2433;
+  --voluntia-texto: #E5E7EB;
+  --voluntia-texto-suave: #CBD5E1;
+}

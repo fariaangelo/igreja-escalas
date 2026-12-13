@@ -60,7 +60,7 @@ export function verificarTotp(segredoBase32: string, codigo: string, agoraMs: nu
   }
 }
 
-export function urlOtpauth(segredoBase32: string, conta: string, emissor = "Escala Igreja"): string {
+export function urlOtpauth(segredoBase32: string, conta: string, emissor = "Voluntia"): string {
   const label = `${encodeURIComponent(emissor)}:${encodeURIComponent(conta)}`;
   return `otpauth://totp/${label}?secret=${segredoBase32}&issuer=${encodeURIComponent(emissor)}&algorithm=SHA1&digits=6&period=30`;
 }

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
-import { exigir, podeAdministrar, ehPastor, ehLiderLouvor, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
+import { exigir, podeAdministrar, podeGerirMusica, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
 import { bpmValido, normalizarChaveMusica } from "@/lib/importar-musica";
 import { normalizarNome } from "@/lib/normalizar-nome";
 
@@ -22,14 +22,14 @@ export const musicaSchema = z.object({
   tags: z.string().transform((v) => [...new Set(v.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))]),
   ativa: z.boolean(),
   // Grupos de louvor que enxergam o louvor; ausente = não altera, [] = todos os grupos.
-  // Atribuir grupos é só do gestor (ADMIN/PASTOR) — validado em salvar().
+  // Atribuir grupos é do administrador, pastor ou líder de louvor — validado em salvar().
   grupoIds: z.array(z.string()).max(50).optional(),
 });
 
-// Visibilidade por grupo: gestor vê tudo; os demais só louvores sem grupo (gerais)
-// e louvores dos grupos de que são membros (em qualquer papel, vários grupos ok).
+// Visibilidade por grupo: quem gerencia louvor vê tudo; os demais só louvores sem
+// grupo (gerais) e louvores dos grupos de que são membros (em qualquer papel).
 function filtroVisibilidade(ctx: Contexto): Record<string, unknown> {
-  if (podeAdministrar(ctx) || ehPastor(ctx) || ehLiderLouvor(ctx)) return {};
+  if (podeGerirMusica(ctx)) return {};
   return {
     OR: [
       { grupos: { none: {} } },
@@ -39,7 +39,7 @@ function filtroVisibilidade(ctx: Contexto): Record<string, unknown> {
 }
 
 function podeVerGrupos(ctx: Contexto, grupos: { grupoId: string }[]): boolean {
-  if (podeAdministrar(ctx) || ehPastor(ctx) || ehLiderLouvor(ctx) || grupos.length === 0) return true;
+  if (podeGerirMusica(ctx) || grupos.length === 0) return true;
   return grupos.some((g) => g.grupoId in ctx.grupos);
 }
 
@@ -131,10 +131,10 @@ export async function salvar(ctx: Contexto, dados: unknown, id?: string) {
   const { tags, grupoIds, ...campos } = musicaSchema.parse(dados);
   if (id) await obter(ctx, id); // garante que é da mesma igreja (e visível ao usuário)
 
-  // Atribuir louvor a grupos de louvor: somente administrador/pastor.
+  // Atribuir louvor a grupos de louvor: administrador, pastor ou líder de louvor.
   let gruposUnicos: string[] | undefined;
   if (grupoIds !== undefined) {
-    exigir(podeAdministrar(ctx), "Só administrador ou pastor pode atribuir louvores aos grupos de louvor.");
+    exigir(podeGerirMusica(ctx), "Só administrador, pastor ou líder de louvor pode atribuir louvores aos grupos de louvor.");
     gruposUnicos = [...new Set(grupoIds)];
     if (gruposUnicos.length
       && (await prisma.grupo.count({ where: { id: { in: gruposUnicos }, area: { igrejaId: ctx.igrejaId } } })) !== gruposUnicos.length)
@@ -192,9 +192,9 @@ const importacaoSchema = z.object({
 // Dedupe por título+artista (sem acento/caixa): modo "pular" ignora duplicadas,
 // "atualizar" grava os campos preenchidos por cima das existentes.
 export async function importar(ctx: Contexto, dados: unknown) {
-  // Importação em lote do HolyLyrics: somente administrador/pastor
-  // (líder continua podendo criar/editar louvores um a um).
-  exigir(podeAdministrar(ctx), "Só administrador ou pastor pode importar louvores do HolyLyrics.");
+  // Importação em lote do HolyLyrics: somente administrador
+  // (pastor e líder de louvor continuam criando/editando louvores um a um).
+  exigir(podeAdministrar(ctx), "Só o administrador pode importar louvores do HolyLyrics.");
   const { modo, musicas } = importacaoSchema.parse(dados);
 
   const existentes = await prisma.musica.findMany({

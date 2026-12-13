@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { rota, lerJson, HttpError } from "@/server/http";
 import { exigirUsuario } from "@/server/auth/session";
 import {
-  exigir, podeAdministrar, ehPastor, ehLiderLouvor, ehLiderDe, ehLiderDeAlgum, ehCoordenadorDe,
+  exigir, podeAdministrar, podeGerirMusica, ehPastor, ehLiderLouvor, ehLiderDe, ehLiderDeAlgum, ehCoordenadorDe,
   gruposLiderados, areasCoordenadas, type Contexto,
 } from "@/server/auth/permissoes";
 import { registrarAuditoria } from "@/server/audit";
@@ -164,6 +164,7 @@ export const GET = rota(async () => {
   }
   const perfil = {
     gestor,
+    podeGerirMusica: podeGerirMusica(ctx),
     liderLouvor: ehLiderLouvor(ctx),
     liderGrupos: gruposLiderados(ctx),
     coordenadorAreas: areasCoordenadas(ctx),

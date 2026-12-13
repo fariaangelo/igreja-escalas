@@ -442,7 +442,7 @@ export default function Escalas() {
                 <button key={chaveDia} type="button" onClick={() => abrirDia(chaveDia)}
                   aria-label={`${formatarDiaLongo(chaveDia)}: ${doDia.map((x) => x.titulo).join(", ")}`}
                   aria-pressed={selecionado}
-                  className={`min-h-20 rounded-xl border p-3 text-left align-top transition ${
+                  className={`min-h-20 min-w-0 rounded-xl border p-3 text-left align-top transition ${
                     selecionado ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500" : "border-gray-200 hover:border-indigo-400 hover:bg-gray-50"
                   }`}>
                   <span className={`block capitalize ${chaveDia === hojeChave ? "font-extrabold text-indigo-700" : "font-bold text-gray-800"}`}>
@@ -450,7 +450,7 @@ export default function Escalas() {
                     {chaveDia === hojeChave && <span className={`${selo} ml-2 bg-indigo-100 text-indigo-800`}>hoje</span>}
                   </span>
                   {doDia.slice(0, 3).map((ev) => (
-                    <span key={ev.id} className="mt-1 block truncate text-sm text-gray-600">
+                    <span key={ev.id} className="mt-1 line-clamp-2 text-sm text-gray-600">
                       {horaLocal(new Date(ev.dataHora))} · {ev.titulo}{ev.santaCeia ? " · Santa Ceia" : ""}{ev.modalidade && ev.modalidade !== "PRESENCIAL" ? ` · ${rotuloModalidadeCulto[ev.modalidade]}` : ""}
                     </span>
                   ))}
