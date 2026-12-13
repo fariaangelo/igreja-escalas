@@ -7,11 +7,15 @@ import ServiceWorker from "./ServiceWorker";
 export const metadata = {
   title: "Voluntia",
   description: "Voluntia — Pessoas em Serviço: escalas, cultos e louvores da igreja",
+  // Sem isto o Next gera href="/manifest.webmanifest" (raiz), que 404 neste deploy sob /escala.
+  manifest: comBase("/manifest.webmanifest"),
   icons: {
     icon: comBase("/icons/voluntia-icone-192.png"),
     apple: comBase("/icons/voluntia-icone-180.png"),
   },
 };
+
+export const viewport = { themeColor: "#0B2545" };
 export const dynamic = "force-dynamic"; // o logo vem do banco
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
