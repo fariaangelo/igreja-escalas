@@ -742,13 +742,12 @@ export async function moverMusicaDoCulto(
 
 // Próximos cultos em que ESTE usuário está escalado (tela do membro comum),
 // com o repertório de cada culto para ele ver/ensaiar os louvores.
-export async function listarMinhasEscalas(ctx: Contexto) {
-  const inicio = new Date(`${dataLocalISO(new Date())}T00:00:00-03:00`);
+export async function listarMinhasEscalas(ctx: Contexto, agora: Date = new Date()) {
   const eventos = await prisma.evento.findMany({
     where: {
       igrejaId: ctx.igrejaId,
       cancelado: false,
-      dataHora: { gte: inicio },
+      dataHora: { gte: agora },
       escalas: { some: { usuarioId: ctx.id } },
     },
     orderBy: { dataHora: "asc" },
