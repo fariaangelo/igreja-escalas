@@ -125,8 +125,9 @@ Wordmark **VOLUNTIA** em caixa alta. Slogan em caixa alta, com tracking aberto
 
 Aplicado na árvore de trabalho, aguardando ordem para commit/push/deploy:
 
-1. Nome do produto **Voluntia** no título, manifest, e-mails e convites
-   (`src/app/layout.tsx`, `src/app/manifest.ts`, textos de convite/confirmação).
+1. Manifest em `public/manifest.webmanifest` (caminhos relativos, para funcionar
+   sob `/escala`) ligado por `metadata.manifest` no layout; `theme_color`/`id`
+   e ícones 192/512 (any) + 512 maskable.
 2. Ícones do pacote oficial em `public/icons/` (192/512/180) e favicon/apple-touch
    via metadata; service worker atualizado (cache v2).
 3. Cores do cabeçalho e títulos em azul-marinho/verde-azulado (`--cor`, `--titulo`).
