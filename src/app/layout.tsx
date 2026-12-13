@@ -27,16 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Tema claro/escuro salvo: aplica antes da primeira pintura (evita flash) */}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('tema');if(t==='escuro'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}` }} />
         <header className="topo">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
-            <a href={comBase("/")} className="flex min-w-0 items-center gap-3 font-bold">
-              {igreja?.temLogo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={comBase("/api/logo")} alt="" className="h-12 w-auto max-w-44 shrink-0 rounded-xl bg-white p-1 object-contain" />
-              )}
-              <span className="truncate">{igreja?.nome ?? nome}</span>
-            </a>
-          </div>
-          <MenuPrincipal />
+          <MenuPrincipal igreja={igreja} nome={nome} />
         </header>
         <ServiceWorker />
         {children}
@@ -46,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             PolyForm Noncommercial 1.0.0
           </a>
         </footer>
+        <div className="h-20 md:hidden" aria-hidden />
       </body>
     </html>
   );

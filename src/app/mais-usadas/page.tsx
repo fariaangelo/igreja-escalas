@@ -31,7 +31,7 @@ export default function MaisUsadas() {
     <main className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold text-[#1e3a8a]">Louvores mais utilizados</h1>
+          <h1 className="text-xl font-bold text-indigo-900">Louvores mais utilizados</h1>
           <p className="mt-1 text-sm text-gray-600">
             Ranking dos louvores conforme os cultos em que foram atribuídos (tela Escalas). Somente consulta.
           </p>

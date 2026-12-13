@@ -27,12 +27,13 @@ export function janelaProximas4Semanas(agora: Date = new Date(), dias = DIAS_PRO
   return { inicio, fim, inicioISO, fimISO: datas[datas.length - 1], datas };
 }
 
-// Um culto só aparece se ainda não passou e se está dentro das próximas 4 semanas.
+// Um culto aparece até a virada do dia (00:00 seguinte) e enquanto estiver
+// dentro das próximas 4 semanas.
 export function estaNasProximas4Semanas(
   dataHora: Date | string,
   agora: Date = new Date(),
   janela: JanelaProximas4Semanas = janelaProximas4Semanas(agora),
 ): boolean {
   const t = (dataHora instanceof Date ? dataHora : new Date(dataHora)).getTime();
-  return t >= agora.getTime() && t < janela.fim.getTime();
+  return t >= janela.inicio.getTime() && t < janela.fim.getTime();
 }

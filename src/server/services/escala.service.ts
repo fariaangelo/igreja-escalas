@@ -128,8 +128,9 @@ export async function gerarProximas4Semanas(ctx: Contexto, agora: Date = new Dat
   return { criados, vagasAdicionadas, inicio: janela.inicioISO, fim: janela.fimISO };
 }
 
-// Somente cultos futuros dentro das próximas 4 semanas. Os dias exibidos são
-// derivados dos eventos cadastrados (inclusive excepcionais em outro dia da semana).
+// Somente cultos a partir do dia atual (o culto do dia só some na virada para o
+// dia seguinte) dentro das próximas 4 semanas. Os dias exibidos são derivados dos
+// eventos cadastrados (inclusive excepcionais em outro dia da semana).
 export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
   const janela = janelaProximas4Semanas(agora);
   // Completa automaticamente vagas que entraram no culto-modelo depois que o culto
@@ -138,7 +139,7 @@ export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
   const eventosJanela = await prisma.evento.findMany({
     where: {
       igrejaId: ctx.igrejaId, cancelado: false, modeloId: { not: null },
-      dataHora: { gte: agora, lt: janela.fim },
+      dataHora: { gte: janela.inicio, lt: janela.fim },
     },
     select: { id: true, modeloId: true },
   });
@@ -178,7 +179,7 @@ export async function listarProximas(ctx: Contexto, agora: Date = new Date()) {
     }
   }
   const eventos = await prisma.evento.findMany({
-    where: { igrejaId: ctx.igrejaId, cancelado: false, dataHora: { gte: agora, lt: janela.fim } },
+    where: { igrejaId: ctx.igrejaId, cancelado: false, dataHora: { gte: janela.inicio, lt: janela.fim } },
     orderBy: { dataHora: "asc" },
     include: {
       vagas: { where: { ativa: true }, include: { funcao: true } },
@@ -742,12 +743,14 @@ export async function moverMusicaDoCulto(
 
 // Próximos cultos em que ESTE usuário está escalado (tela do membro comum),
 // com o repertório de cada culto para ele ver/ensaiar os louvores.
+// O culto de hoje continua visível até a virada do dia (00:00 de amanhã).
 export async function listarMinhasEscalas(ctx: Contexto, agora: Date = new Date()) {
+  const inicioDoDia = new Date(`${dataLocalISO(agora)}T00:00:00-03:00`);
   const eventos = await prisma.evento.findMany({
     where: {
       igrejaId: ctx.igrejaId,
       cancelado: false,
-      dataHora: { gte: agora },
+      dataHora: { gte: inicioDoDia },
       escalas: { some: { usuarioId: ctx.id } },
     },
     orderBy: { dataHora: "asc" },

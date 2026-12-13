@@ -88,7 +88,7 @@ export default function EmailConfig() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
-      <h1 className="text-xl font-bold text-[#1e3a8a]">E-mail da conta (recuperação de senha)</h1>
+      <h1 className="text-xl font-bold text-indigo-900">E-mail da conta (recuperação de senha)</h1>
       <p className="text-gray-600">
         Conta usada para <strong>enviar</strong> os e-mails de recuperação de senha e convites — somente envio
         (SMTP). Recebimento (IMAP/POP) não é usado pelo aplicativo. As senhas ficam criptografadas e nunca são exibidas de volta.

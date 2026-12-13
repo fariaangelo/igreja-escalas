@@ -238,7 +238,7 @@ Preencha nome, e-mail, telefone e crie uma senha. Depois a administração ajust
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
-      <h1 className="text-xl font-bold text-[#1e3a8a]">Membros (contas de acesso)</h1>
+      <h1 className="text-xl font-bold text-indigo-900">Membros (contas de acesso)</h1>
       <p className="text-gray-600">
         Cadastre aqui as <strong>pessoas que entram no aplicativo</strong> (login). As funções e os grupos
         de cada pessoa são marcados ao <strong>editar</strong> o membro (lápis) — pode marcar várias funções

@@ -342,11 +342,11 @@ export default function Escalas() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
-      <h1 className="text-xl font-bold text-[#1e3a8a]">Escalas</h1>
+      <h1 className="text-xl font-bold text-indigo-900">Escalas</h1>
 
       <section className={`${cartao} flex flex-wrap items-end gap-3`}>
         <div className="min-w-44 flex-1">
-          <h2 className="text-base font-bold text-[#1e3a8a]">Próximas 4 semanas</h2>
+          <h2 className="text-base font-bold text-indigo-900">Próximas 4 semanas</h2>
           <p className="text-sm text-gray-600 capitalize">{periodoTexto}</p>
           <p className="text-sm text-gray-500">Somente dias com culto — cultos já realizados não aparecem.</p>
         </div>
@@ -361,7 +361,7 @@ export default function Escalas() {
       {dados?.gestor && novoCultoAberto && (
         <section className={`${cartao} space-y-3`} aria-label="Novo culto avulso">
           <div>
-            <h2 className="text-base font-bold text-[#1e3a8a]">Novo culto avulso</h2>
+            <h2 className="text-base font-bold text-indigo-900">Novo culto avulso</h2>
             <p className="text-sm text-gray-600">
               Para feriados e exceções: escolha o culto-modelo (copia grupos e vagas), ajuste nome, data, horário e Santa Ceia.
               Para mover um culto já gerado sem duplicar, use o lápis Editar no próprio culto.
@@ -423,7 +423,7 @@ export default function Escalas() {
 
       <section className={`${cartao} space-y-2`} aria-label="Dias com culto nas próximas 4 semanas">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-bold text-[#1e3a8a]">Dias com culto</h2>
+          <h2 className="text-base font-bold text-indigo-900">Dias com culto</h2>
           <span className="text-xs text-gray-500">Clique num dia para abrir os cultos dele abaixo.</span>
         </div>
         {!dados ? (
@@ -469,7 +469,7 @@ export default function Escalas() {
 
       {diaSelecionado && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold capitalize text-[#1e3a8a]">
+          <h2 className="text-base font-bold capitalize text-indigo-900">
             {new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(`${diaSelecionado}T12:00:00-03:00`))}
           </h2>
           <button className={botaoSecundario} onClick={() => setDiaSelecionado("")}>Ver todas as 4 semanas</button>
@@ -663,7 +663,7 @@ export default function Escalas() {
           </div>
 
           <div className="mt-4 border-t border-gray-100 pt-3">
-            <h3 className="font-bold text-[#1e3a8a]">Louvores do culto por grupo</h3>
+            <h3 className="font-bold text-indigo-900">Louvores do culto por grupo</h3>
 
             {e.podeRepertorio ? (
               <fieldset className="mt-2">

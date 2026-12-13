@@ -143,7 +143,7 @@ export default function Perfil() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
-      <h1 className="text-xl font-bold text-[#1e3a8a]">Meu perfil</h1>
+      <h1 className="text-xl font-bold text-indigo-900">Meu perfil</h1>
       {usuario?.deveTrocarSenha && (
         <p className={avisoAten}>Você entrou com uma senha temporária: troque a senha abaixo antes de salvar os dados.</p>
       )}

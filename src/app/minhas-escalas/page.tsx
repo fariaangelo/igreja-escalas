@@ -71,7 +71,7 @@ export default function MinhasEscalas() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-xl font-bold text-[#1e3a8a]">Minhas escalas</h1>
+      <h1 className="text-xl font-bold text-indigo-900">Minhas escalas</h1>
       <p className="text-gray-600">Seus próximos cultos, com as suas funções e os louvores de cada um para ensaiar.</p>
       {eventos && <AvisoConfirmacao pendencias={pendencias} />}
       {msg && (
@@ -101,8 +101,8 @@ export default function MinhasEscalas() {
             {e.escalas.map((x) => {
               const st = STATUS[x.status] ?? STATUS.PENDENTE;
               return (
-                <span key={x.id} className="inline-flex items-center gap-2 rounded-full bg-gray-50 px-3 py-1.5 ring-1 ring-gray-200">
-                  <strong>{x.funcao.nome}{x.grupo?.nome ? ` · ${x.grupo.nome}` : ""}</strong>
+                <span key={x.id} className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-gray-50 px-3 py-1.5 ring-1 ring-gray-200">
+                  <strong className="min-w-0 break-words">{x.funcao.nome}{x.grupo?.nome ? ` · ${x.grupo.nome}` : ""}</strong>
                   <span className={`${selo} ${st.classe}`}>{st.texto}</span>
                   {x.status === "PENDENTE" && (
                     <>
@@ -120,7 +120,7 @@ export default function MinhasEscalas() {
             })}
           </div>
 
-          <h3 className="mt-4 font-bold text-[#1e3a8a]">Louvores deste culto</h3>
+          <h3 className="mt-4 font-bold text-indigo-900">Louvores deste culto</h3>
           {e.musicas.length === 0 ? (
             <p className="mt-1 text-sm text-gray-500">Repertório ainda não definido para este culto.</p>
           ) : (

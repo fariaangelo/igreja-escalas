@@ -118,7 +118,7 @@ export default function Config() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-xl font-bold text-[#1e3a8a]">Configurações</h1>
+      <h1 className="text-xl font-bold text-indigo-900">Configurações</h1>
       {msg && <p role="status" className={ok ? avisoOk : avisoErro}>{msg}</p>}
       <nav className="flex flex-wrap gap-2" aria-label="Configurações rápidas">
         <a href={comBase("/config/regras")} className={botaoSecundario}>Regras de escala (fixo/rodízio)</a>
