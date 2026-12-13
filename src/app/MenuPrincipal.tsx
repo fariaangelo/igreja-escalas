@@ -105,11 +105,11 @@ export default function MenuPrincipal() {
 
   return (
     <nav aria-label="Menu principal" className="border-t border-white/20">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-1.5 px-4 py-2">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
         {itens.map((i) => (
           <a key={i.href} href={comBase(i.href)}
             aria-current={ativo(i.href) ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition sm:text-xs ${
+            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold transition active:translate-y-px sm:text-sm ${
               ativo(i.href) ? i.corAtiva : "bg-white/15 text-white hover:bg-white/25"
             }`}>
             {i.texto}
@@ -118,12 +118,12 @@ export default function MenuPrincipal() {
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {perfil && (
             <button onClick={() => void sair()} disabled={saindo}
-              className="whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-600/80 disabled:opacity-50 sm:text-xs">
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-white/15 px-4 text-xs font-semibold text-white transition hover:bg-rose-600/80 active:translate-y-px disabled:opacity-50 sm:text-sm">
               {saindo ? "Saindo…" : "Sair"}
             </button>
           )}
           <button onClick={alternarTema}
-            className="shrink-0 rounded-full bg-white/15 p-1.5 text-white transition hover:bg-white/25"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25 active:translate-y-px"
             title={escuro ? "Tema claro" : "Tema escuro"}
             aria-label={escuro ? "Usar tema claro" : "Usar tema escuro"}>
             {escuro ? <IconeSol /> : <IconeLua />}
