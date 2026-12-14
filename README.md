@@ -1,5 +1,7 @@
 # Voluntia
 
+**Pessoas em Serviço** — Gestão de Ministérios
+
 Aplicativo web (Next.js + Prisma/PostgreSQL) para organização de cultos de uma igreja:
 modelos de culto semanais, escalas de vocais (por grupo de louvor), levitas músicos e
 demais funções, repertório de louvores por grupo (com letra/cifra para ensaio),
@@ -10,13 +12,48 @@ Desenvolvido por **Ângelo Faria**. Licença **PolyForm Noncommercial 1.0.0** �
 para igrejas/organizações sem fins lucrativos e uso pessoal; **proibido uso comercial,
 venda ou oferta como serviço pago**. Ver [`LICENSE`](LICENSE).
 
+## Identidade
+
+Plataforma comunitária e colaborativa para igrejas e comunidades cristãs de
+diferentes denominações, distribuída pelo GitHub sob a PolyForm Noncommercial
+1.0.0. Cada igreja faz **a sua própria instalação** e usa a sua logomarca no
+cabeçalho — “Voluntia” é o nome do produto (título, PWA e ícones).
+
+| Módulo | Ícone | Escopo |
+|---|---|---|
+| **Voluntia Escalas** | <img src="docs/marca/icones/voluntia-escalas.svg" width="26" alt=""> | Organização das equipes e escalas dos cultos |
+| **Voluntia Louvores** | <img src="docs/marca/icones/voluntia-louvores.svg" width="26" alt=""> | Repertório, louvores e organização por grupo |
+| **Voluntia Ministérios** | <img src="docs/marca/icones/voluntia-ministerios.svg" width="26" alt=""> | Cadastro e gestão dos ministérios e funções |
+| **Voluntia Eventos** | <img src="docs/marca/icones/voluntia-eventos.svg" width="26" alt=""> | Programação e atividades da igreja |
+
+Identidade visual completa (símbolo, paleta azul-marinho/verde-azulado,
+tipografia Poppins + Open Sans, regras de uso e tokens) em
+[`docs/marca/README.md`](docs/marca/README.md) —
+<img src="docs/marca/preview.png" width="640" alt="Pranchas da identidade Voluntia">
+
 ## Telas do sistema
+
+Prints com igreja de exemplo (nome e logomarca ocultos):
 
 ![Tela inicial do Voluntia](docs/screenshots/inicio.png)
 ![Escalas das próximas 4 semanas](docs/screenshots/escalas.png)
 ![Lista de louvores](docs/screenshots/louvores.png)
 ![Membros e convites](docs/screenshots/membros.png)
 ![Tela de login](docs/screenshots/login.png)
+
+## Instalar como aplicativo (PWA)
+
+O Voluntia é um PWA instalável (manifesto + service worker + ícones 192/512 e
+maskable, servidos sob o mesmo caminho do app):
+
+- **Android/Chrome:** menu ⋮ → **Instalar app** (ou “Adicionar à tela inicial”).
+- **iPhone/Safari:** compartilhar → **Adicionar à Tela de Início** (o Chrome no
+  iOS não instala PWA).
+
+Em deploy sob subcaminho (ex.: `https://seu-dominio/escala`), o link do
+manifesto precisa levar o prefixo — já configurado via `metadata.manifest` com
+`NEXT_PUBLIC_BASE_PATH`; o arquivo servido é `public/manifest.webmanifest`
+(caminhos relativos `icons/...`, `start_url`/`scope` `./`).
 
 ## Primeiro login (usuário e senha)
 
@@ -50,7 +87,7 @@ no `.env` (obrigatória — o seed falha sem ela). **Nunca use o seed em produç
 | **Administrador** | Tudo: contas/membros, convites, senha temporária, configurações da igreja/logo/e-mail, cultos-modelo, áreas, grupos, funções, regras, gerar a escala do mês, escalar em qualquer área, importar HolyLyrics, atribuir louvores/membros a grupos |
 | **Pastor** | Acompanha tudo (vê todos os louvores e escalas), edita louvores e mexe nas escalas; **não** altera configurações/contas (só leitura em Configurações) |
 | **Líder de louvor** | Louvores (criar/editar, sem importar em lote), funções das áreas de louvor, regras e escalas/repertório dos cultos com grupos de louvor, indisponibilidade dos membros dos grupos |
-| **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera; cadastra/edita louvores |
+| **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera (não edita o cadastro de louvores) |
 | **Coordenador de área** | Escala e funções da sua área |
 | **Membro** | Vê suas escalas e louvores (Minhas escalas), confirma/recusa a própria escala, lança as próprias indisponibilidades, edita o próprio perfil e pode excluir a própria conta |
 
@@ -237,6 +274,8 @@ O caminho suportado é **exportar → importar arquivo**:
 ## Desenvolvimento local
 
 ```bash
+git clone https://github.com/fariaangelo/voluntia.git
+cd voluntia
 cp .env.example .env            # preencha JWT_ACCESS_SECRET, EMAIL_ENC_KEY, senhas do banco e SEED_SENHA_INICIAL
                                 # DATABASE_URL com host "db" é para dentro do Docker; fora dele use "localhost"
 docker compose up -d db minio   # ou um PostgreSQL 16 local
@@ -265,7 +304,7 @@ Com o Coolify já instalado na VPS (ele cuida de proxy/HTTPS nas portas 80/443):
 
 1. Crie um projeto (ex.: “Voluntia”) e, dentro dele:
    - **Database → PostgreSQL** (ex.: `louvor-db`) — anote usuário/senha/banco gerados;
-   - **Application → Dockerfile**, repositório público `https://github.com/fariaangelo/louvor-escalas.git`
+   - **Application → Dockerfile**, repositório público `https://github.com/fariaangelo/voluntia.git`
      (troque usuário/repo pelo seu), branch `main`, porta **3000**.
 2. Na aplicação, cadastre as variáveis de ambiente:
    - `DATABASE_URL=postgresql://<usuario>:<senha>@<host-interno-do-banco>:5432/<banco>` (host interno do recurso de banco);
@@ -294,13 +333,13 @@ e abra o app para validar as telas alteradas.
 
 ```bash
 rsync -avz --exclude node_modules --exclude .next --exclude .env \
-  ~/Documentos/projeto/louvor-escalas/ usuario@IP_DA_VPS:/opt/louvor-escalas/
+  ~/Documentos/projeto/voluntia/ usuario@IP_DA_VPS:/opt/voluntia/
 ```
 
 **2. Criar o `.env` na VPS** com segredos novos (não copie o `.env` local):
 
 ```bash
-cd /opt/louvor-escalas
+cd /opt/voluntia
 cp .env.example .env
 openssl rand -hex 24      # senha do banco (hex: sem caracteres especiais na URL)
 openssl rand -base64 48   # JWT_ACCESS_SECRET
