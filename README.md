@@ -289,6 +289,13 @@ Sem Docker, o atalho de produção local é `npm run build && npm run start` —
 rodar `npm run dev` depois disso apaga o build e o `start` volta a exigir um novo `build`
 (o script `npm run prod` faz build+start juntos e evita o erro).
 
+## Versionamento
+
+A cada atualização publicada, a versão em `package.json` sobe (semver) e ganha
+uma tag `vX.Y.Z` correspondente: **patch** para correções, **minor** para
+funcionalidades e **major** para mudanças incompatíveis. Documentação isolada
+pode compartilhar a versão vigente.
+
 ## Subir tudo com um único compose
 
 ```bash
