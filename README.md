@@ -130,10 +130,10 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   Confirmação/recusa **somente pelo próprio escalado**, com motivo opcional na recusa.
 - **Minhas escalas (`/minhas-escalas`)** — próximos cultos do membro, com suas funções/status
   e os louvores de cada grupo para ensaiar (letra/cifra no detalhe do louvor).
-- **Buscar letra ou colar cifra** — no cadastro do louvor: busca de letra por
-  título+artista (API aberta lyrics.ovh) ou **colar manualmente o texto da cifra copiada**
-  de um app/site, com separação automática letra/cifra e detecção do tom. Não há busca por
-  link do CifraClub (a leitura automática da página trazia a página inteira). Na leitura do
+- **Buscar letra ou cifra** — no cadastro do louvor: busca de letra por
+  título+artista (API aberta lyrics.ovh), **busca automática de cifra** (acordes + letra) por
+  título+artista no Cifras.com.br, ou **colar manualmente o texto da cifra copiada**
+  de um app/site, com separação automática letra/cifra e detecção do tom. Na leitura do
   louvor, o celular mostra botões grandes **Louvor/Cifra** em largura total, como no desktop.
   Título e artista são normalizados ao salvar/importar — primeira letra maiúscula e demais
   minúsculas, mantendo **Deus** sempre com D maiúsculo e **Jesus** sempre com J maiúsculo.
@@ -229,9 +229,10 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 ### Louvores
 
 - Cadastre um a um (com letra, cifra, tom, BPM, links e grupos que enxergam), busque a letra
-  por título/artista, cole uma cifra copiada para separar letra/cifra automaticamente ou
-  importe em lote do HolyLyrics (ver abaixo). Não há importação automática por link do
-  CifraClub — cole manualmente o texto copiado.
+  por título/artista, busque automaticamente a cifra (acordes + letra) por título/artista,
+  cole uma cifra copiada para separar letra/cifra automaticamente ou importe em lote do
+  HolyLyrics (ver abaixo). A cifra encontrada é aplicada no campo **Cifra** para revisão
+  antes de salvar e a fonte fica registrada em Observações.
 - Título e artista são normalizados ao salvar/importar e exibidos padronizados: primeira
   letra maiúscula e demais minúsculas, mantendo **Deus** sempre com D maiúsculo e **Jesus**
   sempre com J maiúsculo.

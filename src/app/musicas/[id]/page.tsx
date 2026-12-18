@@ -32,7 +32,7 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   const [todosGrupos, setTodosGrupos] = useState<GrupoRef[]>([]);
   const [gruposMusica, setGruposMusica] = useState<GrupoRef[]>([]);
   const [gruposSelecionados, setGruposSelecionados] = useState<string[]>([]);
-  const [buscaModo, setBuscaModo] = useState<"letra" | "colar">("letra");
+  const [buscaModo, setBuscaModo] = useState<"letra" | "cifra" | "colar">("letra");
   const [textoColado, setTextoColado] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [candidato, setCandidato] = useState<ResultadoCifra | null>(null);
@@ -123,6 +123,8 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     try {
       const corpo = buscaModo === "letra"
         ? { modo: "letra" as const, titulo: f.titulo ?? "", artista: f.artista ?? "" }
+        : buscaModo === "cifra"
+        ? { modo: "cifra" as const, titulo: f.titulo ?? "", artista: f.artista ?? "" }
         : { modo: "colar" as const, texto: textoColado };
       const r = await postJson("/api/musicas/buscar-cifra", corpo);
       const j = await r.json().catch(() => ({}));
@@ -267,11 +269,12 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
             {campoTexto("bpm", "BPM (andamento)")}
           </div>
           <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
-            <summary className="cursor-pointer font-semibold text-indigo-900">Buscar letra ou colar cifra</summary>
+            <summary className="cursor-pointer font-semibold text-indigo-900">Buscar letra ou cifra</summary>
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Como buscar a letra/cifra">
                 {([
                   ["letra", "Pela letra (título/artista)"],
+                  ["cifra", "Cifra automática"],
                   ["colar", "Colar cifra copiada"],
                 ] as const).map(([valor, textoBtn]) => (
                   <button key={valor} type="button" role="tab" aria-selected={buscaModo === valor}
@@ -285,7 +288,13 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
               {buscaModo === "letra" && (
                 <p className="text-sm text-gray-600">
                   Usa o <strong>Título</strong> e o <strong>Artista</strong> preenchidos acima para encontrar a letra
-                  num serviço público de letras (não traz cifra nem tom — a cifra você cola no modo abaixo).
+                  num serviço público de letras (não traz cifra nem tom — use a cifra automática ou cole a cifra).
+                </p>
+              )}
+              {buscaModo === "cifra" && (
+                <p className="text-sm text-gray-600">
+                  Usa o <strong>Título</strong> e o <strong>Artista</strong> preenchidos acima para buscar a cifra
+                  (acordes + letra) no Cifras.com.br. O campo <strong>Cifra</strong> é preenchido sem apagar a letra atual.
                 </p>
               )}
               {buscaModo === "colar" && (
@@ -297,7 +306,9 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
               )}
 
               <button className={botaoSecundario} disabled={buscando} onClick={() => void executarBusca()}>
-                {buscando ? "Buscando…" : buscaModo === "letra" ? "Buscar letra" : "Separar letra e cifra"}
+                {buscando
+                  ? "Buscando…"
+                  : buscaModo === "letra" ? "Buscar letra" : buscaModo === "cifra" ? "Buscar cifra" : "Separar letra e cifra"}
               </button>
 
               {candidato && (
