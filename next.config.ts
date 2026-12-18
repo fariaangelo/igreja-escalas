@@ -17,6 +17,11 @@ const config: NextConfig = {
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        // HTTPS obrigatório por 1 ano (inclui subdomínios); só envia em produção
+        // para não travar http://localhost no desenvolvimento.
+        ...(process.env.NODE_ENV === "production"
+          ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+          : []),
       ],
     }];
   },
