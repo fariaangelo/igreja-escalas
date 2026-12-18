@@ -59,10 +59,8 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
       setTodosGrupos(j.todosGrupos ?? []);
       setGruposMusica(j.musica.grupos ?? []);
       setGruposSelecionados((j.musica.grupos ?? []).map((g: GrupoRef) => g.id));
-      // Abre em leitura (ensaio) por padrão; vindo da lista com "?editar=1"
-      // (quem pode editar) já abre o formulário de edição.
-      const querEditar = new URLSearchParams(window.location.search).get("editar") === "1";
-      setEditar(Boolean(j.podeEditar && querEditar));
+      // Sempre abre em leitura (ensaio) por padrão; quem pode editar usa o link "Editar".
+      setEditar(false);
       setCarregado(true);
     });
   }, [id, nova]);
@@ -187,7 +185,9 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
           {!editar && f.artista && <p className="mt-0.5 text-base text-gray-600">{f.artista}</p>}
         </div>
         {carregado && podeEditar && !editar && (
-          <button className={botaoSecundario} onClick={() => { setMsg(""); setEditar(true); }}>Editar</button>
+          <button type="button"
+            className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-indigo-700 underline underline-offset-2 transition hover:text-indigo-900"
+            onClick={() => { setMsg(""); setEditar(true); }}>Editar</button>
         )}
       </div>
 

@@ -154,7 +154,7 @@ export default function Musicas() {
       <ul className="space-y-2">
         {dados?.musicas.map((m) => (
           <li key={m.id}>
-            <a href={comBase(`/musicas/${m.id}${dados.podeEditar ? "?editar=1" : ""}`)}
+            <a href={comBase(`/musicas/${m.id}`)}
               className={`${cartao} flex items-center justify-between gap-3 transition hover:border-indigo-300 hover:shadow-md`}>
               <span>
                 <strong className="block">{m.titulo}</strong>
