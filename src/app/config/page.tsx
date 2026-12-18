@@ -123,6 +123,7 @@ export default function Config() {
       <nav className="flex flex-wrap gap-2" aria-label="Configurações rápidas">
         <a href={comBase("/config/regras")} className={botaoSecundario}>Regras de escala (fixo/rodízio)</a>
         {gestor && <a href={comBase("/config/email")} className={botaoSecundario}>E-mail (recuperação de senha)</a>}
+        {gestor && <a href={comBase("/config/spotify")} className={botaoSecundario}>Spotify (busca de links)</a>}
         {gestor && <a href={comBase("/membros")} className={botaoSecundario}>Membros (contas de acesso)</a>}
         <a href={comBase("/indisponibilidades")} className={botaoSecundario}>Indisponibilidades</a>
         <a href={comBase("/escalas")} className={botaoSecundario}>Ver escalas</a>

@@ -36,6 +36,10 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
   const [textoColado, setTextoColado] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [candidato, setCandidato] = useState<ResultadoCifra | null>(null);
+  const [buscandoSpotify, setBuscandoSpotify] = useState(false);
+  const [spotifyCand, setSpotifyCand] = useState<{
+    titulo: string; artista: string; album?: string; url: string; fonte?: string;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -133,6 +137,34 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
       setCandidato(j.resultado as ResultadoCifra);
       setMsg("");
     } finally { setBuscando(false); }
+  }
+
+  async function buscarSpotify() {
+    setBuscandoSpotify(true);
+    setSpotifyCand(null);
+    try {
+      const r = await postJson("/api/musicas/buscar-spotify", {
+        titulo: f.titulo ?? "", artista: f.artista ?? "",
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setMsg(Object.values(j.detalhes ?? {}).flat().join(". ") || j.erro || "Não foi possível buscar no Spotify.");
+        return;
+      }
+      setSpotifyCand(j.resultado);
+      setMsg("");
+    } finally { setBuscandoSpotify(false); }
+  }
+
+  function aplicarSpotify() {
+    if (!spotifyCand) return;
+    setF((prev) => ({
+      ...prev,
+      linkSpotify: spotifyCand.url,
+      artista: prev.artista?.trim() ? prev.artista : normalizarNome(spotifyCand.artista || prev.artista || ""),
+    }));
+    setSpotifyCand(null);
+    setMsg("Link do Spotify preenchido — revise e clique em Salvar louvor.");
   }
 
   function aplicarCandidato() {
@@ -340,7 +372,29 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
           {campoTexto("cifra", "Cifra", true, 10, true)}
           <div className="grid gap-3 sm:grid-cols-2">
             {campoTexto("linkYoutube", "Link do YouTube")}
-            {campoTexto("linkSpotify", "Link do Spotify")}
+            <div>
+              <label className={rotulo} htmlFor="campo-linkSpotify">Link do Spotify</label>
+              <div className="flex gap-2">
+                <input id="campo-linkSpotify" className={campo} value={f.linkSpotify ?? ""}
+                  onChange={(e) => setF({ ...f, linkSpotify: e.target.value })} />
+                <button type="button" className={botaoSecundario} disabled={buscandoSpotify}
+                  onClick={() => void buscarSpotify()}>
+                  {buscandoSpotify ? "Buscando…" : "Buscar"}
+                </button>
+              </div>
+              {spotifyCand && (
+                <div className="mt-2 space-y-1.5 rounded-xl border border-gray-200 bg-white p-3">
+                  <p className="text-sm font-semibold text-gray-700">
+                    Encontrado no Spotify — {spotifyCand.titulo}{spotifyCand.artista ? ` · ${spotifyCand.artista}` : ""}{spotifyCand.album ? ` · ${spotifyCand.album}` : ""}
+                  </p>
+                  <a className="inline-block text-sm font-semibold text-indigo-700 underline" href={spotifyCand.url} target="_blank" rel="noreferrer">Ouvir no Spotify</a>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={botao} onClick={aplicarSpotify}>Usar este link</button>
+                    <button type="button" className={botaoSecundario} onClick={() => setSpotifyCand(null)}>Descartar</button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
           {gestor ? (
             <fieldset>

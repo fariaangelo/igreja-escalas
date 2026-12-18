@@ -71,6 +71,7 @@ model Igreja {
   convites Convite[]
   convitesAbertos ConviteAberto[]
   emailConfig EmailConfig?
+  spotifyConfig SpotifyConfig?
   @@map("igrejas")
 }
 
@@ -427,6 +428,16 @@ model EmailConfig {
   igreja       Igreja   @relation(fields: [igrejaId], references: [id], onDelete: Cascade)
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
   @@map("email_configs")
+}
+
+model SpotifyConfig {
+  id              String   @id @default(cuid())
+  igrejaId        String   @unique @map("igreja_id")
+  clientId        String?  @map("client_id")
+  clientSecretEnc String?  @map("client_secret_enc")
+  igreja          Igreja   @relation(fields: [igrejaId], references: [id], onDelete: Cascade)
+  atualizadoEm    DateTime @updatedAt @map("atualizado_em")
+  @@map("spotify_configs")
 }
 
 // ---------- Auth, convites, notificações, auditoria ----------

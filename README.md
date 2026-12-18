@@ -84,7 +84,7 @@ no `.env` (obrigatória — o seed falha sem ela). **Nunca use o seed em produç
 
 | Papel | O que pode |
 |---|---|
-| **Administrador** | Tudo: contas/membros, convites, senha temporária, configurações da igreja/logo/e-mail, cultos-modelo, áreas, grupos, funções, regras, gerar a escala do mês, escalar em qualquer área, importar HolyLyrics, atribuir louvores/membros a grupos |
+| **Administrador** | Tudo: contas/membros, convites, senha temporária, configurações da igreja/logo/e-mail/Spotify, cultos-modelo, áreas, grupos, funções, regras, gerar a escala do mês, escalar em qualquer área, importar HolyLyrics, atribuir louvores/membros a grupos |
 | **Pastor** | Acompanha tudo (vê todos os louvores e escalas), edita louvores e mexe nas escalas; **não** altera configurações/contas (só leitura em Configurações) |
 | **Líder de louvor** | Louvores (criar/editar, sem importar em lote), funções das áreas de louvor, regras e escalas/repertório dos cultos com grupos de louvor, indisponibilidade dos membros dos grupos |
 | **Líder de grupo** | Escala/repertório dos cultos dos grupos que lidera (não edita o cadastro de louvores) |
@@ -135,6 +135,9 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   título+artista no Cifras.com.br, ou **colar manualmente o texto da cifra copiada**
   de um app/site, com separação automática letra/cifra e detecção do tom. Na leitura do
   louvor, o celular mostra botões grandes **Louvor/Cifra** em largura total, como no desktop.
+  No campo **Link do Spotify**, o botão **Buscar** consulta o catálogo do Spotify (título +
+  artista, API oficial com credenciais em Configurações → Spotify), mostra o resultado
+  encontrado e só preenche o link ao clicar em **Usar este link**.
   Título e artista são normalizados ao salvar/importar — primeira letra maiúscula e demais
   minúsculas, mantendo **Deus** sempre com D maiúsculo e **Jesus** sempre com J maiúsculo.
   Importação em lote do HolyLyrics é exclusiva do administrador (ver abaixo).
@@ -153,6 +156,13 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
   de app) e Outlook/Hotmail (`smtp-mail.outlook.com:587`). Senhas criptografadas (AES-GCM,
   chave `EMAIL_ENC_KEY`), nunca devolvidas pela API; botão de envio de teste. Recebimento
   (IMAP/POP) não é usado pelo app. Sem SMTP configurado, os e-mails ficam só no log.
+- **Spotify (busca de links)** — em Configurações → Spotify (somente ADMIN): o administrador
+  de cada igreja informa o **Client ID** e o **Client Secret** de um app gratuito do Spotify
+  (developer.spotify.com/dashboard → Create app → Settings). O segredo fica criptografado
+  (AES-GCM, chave `EMAIL_ENC_KEY`, mesma do SMTP/MFA) e nunca é devolvido pela API. Tem botão
+  **Testar conexão** e alimenta o botão **Buscar** do campo Link do Spotify no louvor
+  (client credentials, somente leitura do catálogo). Sem configurar, a busca avisa que falta
+  configurar e o link pode ser colado manualmente.
 - **Convites (WhatsApp)** — em **Membros** há duas formas, ambas com mensagem pronta para
   enviar no WhatsApp:
   - **Convite individual** — link de uso único, preso ao e-mail informado e válido por
@@ -194,7 +204,7 @@ domínios de exemplo/teste são recusados. Gestores (administrador/pastor) devem
 4. **Membros** — convide por link individual ou link para grupo (entra como membro) ou cadastre direto (com e-mail real); depois, na edição do membro, marque **funções e grupos** dele (pode ser mais de um de cada) e o papel (pastor/líder/admin).
 5. **Grupos de louvor** — crie os grupos (ex.: Boa Obra, Altares) e confira os membros/líderes.
 6. **Cultos-modelo** — nome, dia da semana, horário, ativo, **modalidade (presencial, online ou ambos)**, Santa Ceia do modelo quando aplicável, grupos padrão e vagas por função/quantidade.
-7. **Louvores** — importe do HolyLyrics (admin) ou busque/cole a cifra; em cada louvor, o administrador atribui o(s) grupo(s) que o enxergam.
+7. **Louvores** — importe do HolyLyrics (admin) ou busque/cole a cifra; use o botão **Buscar** do campo Link do Spotify (após configurar em Configurações → Spotify); em cada louvor, o administrador atribui o(s) grupo(s) que o enxergam.
 8. **Regras (opcional)** — fixo/rodízio por culto+função para a geração automática escalar sozinha.
 9. **Escalas** — gere as próximas 4 semanas (admin), abra um dia com culto, selecione os **grupos daquele culto** (com ordem de apresentação ↑/↓), escale as pessoas (vocais dentro de cada grupo; qualquer função — instrumentos/levitas, pastor etc. — sem limite de quantidade no culto), adicione até **3 louvores por grupo** e ajuste nome/data/horário se houver exceção — ex.: feriado movido de dia, culto excluído da programação, culto avulso cadastrado a partir do modelo ou marcação de **Santa Ceia naquele culto específico**.
 10. **Membros** — confirmam presença e ensaiam os louvores em **Minhas escalas**; férias/ausências em **Indisponibilidades**.
