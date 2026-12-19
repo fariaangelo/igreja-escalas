@@ -16,7 +16,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@prisma/client": "^6.0.0",
+    "@prisma/client": "^7.10.1",
     "argon2": "^0.41.0",
     "jose": "^5.9.0",
     "next": "^16.5.3",
