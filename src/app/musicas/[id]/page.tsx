@@ -112,10 +112,21 @@ export default function Musica({ params }: { params: Promise<{ id: string }> }) 
     if (nova) window.location.href = comBase(`/musicas/${j.id}`);
     else {
       setAtiva(novaAtiva);
+      // O servidor pode ter completado links do YouTube/Spotify na hora do salvamento.
+      const fFinal = {
+        ...f,
+        linkYoutube: typeof j.linkYoutube === "string" && j.linkYoutube ? j.linkYoutube : (f.linkYoutube ?? ""),
+        linkSpotify: typeof j.linkSpotify === "string" && j.linkSpotify ? j.linkSpotify : (f.linkSpotify ?? ""),
+      };
+      setF(fFinal);
       if (gestor) setGruposMusica(todosGrupos.filter((g) => gruposSelecionados.includes(g.id)));
-      setOriginal({ f, ativa: novaAtiva });
+      setOriginal({ f: fFinal, ativa: novaAtiva });
       setEditar(false);
-      setMsg("Louvor salvo.");
+      setMsg(
+        j.linksAutomaticos?.length
+          ? `Louvor salvo. Link do ${j.linksAutomaticos.join(" e do ")} preenchido automaticamente — confira antes de usar.`
+          : "Louvor salvo.",
+      );
     }
   }
 

@@ -4,6 +4,7 @@ import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { exigir, podeAdministrar, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
 import { cifrarSegredo, descifrarSegredo } from "@/server/mail/mailer";
+import { artistaCombina, similarTitulo } from "@/lib/similaridade";
 
 // Integração com a API oficial do Spotify (Client Credentials, somente leitura).
 // As credenciais são por igreja (Configurações → Spotify), o Client Secret fica
@@ -137,41 +138,6 @@ async function buscarNoSpotify(igrejaId: string, params: URLSearchParams): Promi
     return (await res.json().catch(() => ({}))) as BuscaSpotify;
   }
   throw new HttpError(502, "Não consegui consultar o Spotify agora. Tente de novo em instantes.");
-}
-
-function normalizarBusca(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-function palavras(s: string, min = 2): string[] {
-  return normalizarBusca(s).split(" ").filter((p) => p.length >= min);
-}
-
-function artistaCombina(nomeTrack: string, artista: string): boolean {
-  const a = normalizarBusca(artista);
-  const na = normalizarBusca(nomeTrack);
-  if (!a) return true;
-  if (na === a || na.includes(a) || a.includes(na)) return true;
-  const p = palavras(artista);
-  const pn = new Set(palavras(nomeTrack));
-  return p.length > 0 && p.every((w) => pn.has(w));
-}
-
-function similarTitulo(nomeTrack: string, titulo: string): number {
-  const t = normalizarBusca(titulo);
-  const ht = normalizarBusca(nomeTrack);
-  if (!t || !ht) return 0;
-  if (ht === t) return 1;
-  if (ht.includes(t) || t.includes(ht)) return 0.9;
-  const pt = palavras(titulo);
-  if (!pt.length) return 0;
-  const ph = new Set(palavras(nomeTrack));
-  return pt.filter((w) => ph.has(w)).length / pt.length;
 }
 
 export type ResultadoSpotify = {

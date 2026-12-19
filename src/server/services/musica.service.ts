@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/server/http";
 import { registrarAuditoria } from "@/server/audit";
 import { exigir, podeAdministrar, podeGerirMusica, podeCadastrarMusica, type Contexto } from "@/server/auth/permissoes";
+import { preencherLinksAusentes, type LinksPreenchidos } from "@/server/services/buscar-links.service";
 import { bpmValido, normalizarChaveMusica } from "@/lib/importar-musica";
 import { normalizarNome } from "@/lib/normalizar-nome";
 
@@ -129,7 +130,9 @@ export async function maisUsadas(ctx: Contexto, limite: number) {
 export async function salvar(ctx: Contexto, dados: unknown, id?: string) {
   exigir(podeCadastrarMusica(ctx));
   const { tags, grupoIds, ...campos } = musicaSchema.parse(dados);
-  if (id) await obter(ctx, id); // garante que é da mesma igreja (e visível ao usuário)
+  // Guarda o estado anterior para só completar links que já estavam vazios
+  // (apagar um link na mão não deve ser "repreenchido" na hora seguinte).
+  const anterior = id ? await obter(ctx, id) : null; // garante que é da mesma igreja (e visível ao usuário)
 
   // Atribuir louvor a grupos de louvor: administrador, pastor ou líder de louvor.
   let gruposUnicos: string[] | undefined;
@@ -168,7 +171,26 @@ export async function salvar(ctx: Contexto, dados: unknown, id?: string) {
     usuarioId: ctx.id, entidade: "musica", entidadeId: m.id, acao: id ? "editar" : "criar",
     ...(gruposUnicos ? { detalhes: { grupoIds: gruposUnicos } } : {}),
   });
-  return { id: m.id };
+
+  // Automação: se o louvor foi salvo sem link do YouTube e/ou do Spotify,
+  // busca os dois agora (paralelo) e grava. Só completa o campo que já estava
+  // vazio antes desta edição; falha de busca não derruba o salvamento.
+  let links: LinksPreenchidos | null = null;
+  const semYoutube = !anterior?.linkYoutube?.trim();
+  const semSpotify = !anterior?.linkSpotify?.trim();
+  if (semYoutube || semSpotify) {
+    try {
+      links = await preencherLinksAusentes(ctx, m.id, { youtube: semYoutube, spotify: semSpotify });
+    } catch {
+      links = null;
+    }
+  }
+  return {
+    id: m.id,
+    ...(links?.fontes.length
+      ? { linkYoutube: links.linkYoutube, linkSpotify: links.linkSpotify, linksAutomaticos: links.fontes }
+      : {}),
+  };
 }
 
 const importacaoSchema = z.object({
