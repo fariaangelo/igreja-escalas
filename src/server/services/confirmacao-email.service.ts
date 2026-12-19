@@ -36,7 +36,7 @@ export async function enviarConfirmacao(conta: Conta): Promise<boolean> {
       text:
         `Olá, ${conta.nome}!\n\n` +
         `Para confirmar que este e-mail é seu e liberar seu acesso ao Voluntia, abra o link abaixo:\n${link}\n\n` +
-        `O link vale até ${expiraEm.toLocaleDateString("pt-BR")} e serve uma vez.\n` +
+        `O link vale até ${expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} e serve uma vez.\n` +
         `Se você não criou esta conta, ignore esta mensagem.\n`,
     }, conta.igrejaId);
     // Sem SMTP configurado, o e-mail só foi para o log: o admin precisa confirmar manualmente.

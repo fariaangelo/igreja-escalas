@@ -36,7 +36,7 @@ export async function criarConvite(ctx: Contexto, emailBruto: string, _papelSoli
   await enviarEmail({
     to: email,
     subject: "Convite para o aplicativo Voluntia",
-    text: `Você foi convidado para o aplicativo Voluntia.\n\nDefina sua senha neste link (válido até ${expiraEm.toLocaleDateString("pt-BR")}):\n${link}\n`,
+    text: `Você foi convidado para o aplicativo Voluntia.\n\nDefina sua senha neste link (válido até ${expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}):\n${link}\n`,
   }, ctx.igrejaId);
   await registrarAuditoria({ usuarioId: ctx.id, entidade: "convite", entidadeId: convite.id, acao: "criado", detalhes: { email, papelGlobal } });
   return { id: convite.id, email, expiraEm, link };
